@@ -19,4 +19,8 @@
 - Effect: The operator could not tell the options apart. The operator had to ask for a rewrite before the operator could answer.
 - Open questions: Does `.claude/rules/decisions.md` need a sentence that says "label options A, B, C, D in sequence, and revise options in place"?
   The scribe does not edit the rule. The operator decides.
-- Status: open
+- Status: closed (fixed: commit `5c13658`, the rule for plain capital letters in `.claude/rules/decisions.md`)
+  The operator made this decision on 2026-11-26.
+  The decision: NOT RE-DERIVED (second-hand — the operator told the team lead, and the team lead told the scribe).
+  Re-derive the commit: `git log --format='%h %s' -S'plain capital letter' -- .claude/rules/decisions.md` gave `5c13658` on 2026-11-26.
+  Check that `main` has it: `git merge-base --is-ancestor 5c13658 origin/main` gave exit code 0 on 2026-11-26.
