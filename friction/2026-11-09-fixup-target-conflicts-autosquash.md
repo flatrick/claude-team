@@ -26,4 +26,8 @@
 - Cause: inferred, not verified. The convention "fix with a `fixup!` of the commit it belongs to, then autosquash before push" collides with a file that several commits change in sequence.
 - Effect: One aborted rebase, and conflicts in a second rebase. Some intermediate commits do not show the stage-by-stage spec text. The final tree is correct.
 - Open questions: Does the fixup convention need a rule for a file that several commits change? The report of `req-archive` suggests the last commit that touched the file.
-- Status: open
+- Status: closed (fixed: commit `718bf4a`, step 2 of "Fix an earlier commit with a fixup commit" in `.claude/rules/repo-conventions.md`)
+  The operator made this decision on 2026-11-26.
+  The decision: NOT RE-DERIVED (second-hand — the operator told the team lead, and the team lead told the scribe).
+  Re-derive the commit: `git log --format='%h %s' -S'last commit that touched' -- .claude/rules/repo-conventions.md` gave `718bf4a` on 2026-11-26.
+  Check that `main` has it: `git merge-base --is-ancestor 718bf4a origin/main` gave exit code 0 on 2026-11-26.

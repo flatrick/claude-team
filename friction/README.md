@@ -2,7 +2,17 @@
 
 This folder is the friction log. Each entry is one file.
 An entry gives the observation, the evidence, and the effect on coordination.
-The status of an entry is open until the operator makes a decision.
+
+## Status values
+
+Each entry has one `- Status:` line. It uses one of these values:
+
+- `open`: a new entry has this value until the operator makes a decision.
+- `closed (fixed: <commit, rule, or PR>)`: a fix removed the cause of the friction or gives a way to prevent it.
+- `closed (accepted: <reason>)`: the operator accepts the friction.
+
+Only a decision of the operator closes an entry.
+Before the status says `fixed`, the fix must be on `main` of the repository that holds the fix.
 
 ## Who writes it
 
@@ -29,5 +39,5 @@ Reasons:
 ## Find entries
 
 - List all entries: `ls friction/`.
-- List the open entries: `rg -l -- '- Status: open' friction/`.
+- List the open entries: `rg -l '^- Status: open' friction/`.
 - Find an entry by its old number: `rg -l -- '- Old ID: F-003' friction/`.

@@ -12,4 +12,9 @@
 - Effect: The leader made a possibly false completeness claim to the operator.
 - Cause: verified. `rg` skips git-ignored paths unless the command has `--no-ignore`.
 - Fix: A `ripgrep` skill now exists (agent-skills branch `feat/ripgrep`, copy in `~/.claude/skills/ripgrep`).
-- Status: addressed.
+- Status: closed (fixed: the `ripgrep` skill, commit `656b9f7` in the `agent-skills` repository)
+  The operator made this decision on 2026-11-26.
+  The decision: NOT RE-DERIVED (second-hand — the operator told the team lead, and the team lead told the scribe).
+  Re-derive the commit, in a checkout of `agent-skills`: `git log --all --format='%h %s' -- ripgrep` gave `656b9f7 feat: add ripgrep skill` on 2026-11-26.
+  Check that its `main` has it: `git merge-base --is-ancestor 656b9f7 origin/main` gave exit code 0 on 2026-11-26, without a new fetch.
+  The skill gives the flag: `rg -n -e '--no-ignore' ~/.claude/skills/ripgrep/SKILL.md`.
