@@ -53,3 +53,35 @@
 - Effect: The teammate had the same rules two times in its context.
 - Related: the move of the primary working directory after `cd` is in [the entry about cd into a worktree](2026-11-14-leader-cd-into-worktree-left-shell-there.md).
   The teammate used `cd` into its own assigned worktree.
+
+## Case 2026-11-26 (second): a Read in the worktree of an implementer
+
+- Date: 2026-11-26
+- Claude Code version: 2.1.332 (Claude Code)
+- Setup: team `session-6fcd6303`. Teammate `impl-release-tag`, preset `implementer-standard`, pane %3, worktree `.worktrees/release-tag-untracked`.
+- The report of the teammate: its context held the main-checkout rules at spawn.
+  Its first Read of a worktree file, `tests/ClaudeTeam.Tests/ProgramProcessTests.cs`, added the worktree copies of the rules.
+  `development.md` and `testing-discipline.md` arrived two times, once from the worktree and once from the main checkout.
+- Observation: the transcript confirms the report.
+  - At the start, the context held rules of the main checkout.
+  - 19:43:12 UTC: the first Bash call started with `cd` into the worktree. At 19:43:13, the harness reported the worktree as the primary working directory.
+  - 19:43:14 to 19:43:16: three more Bash calls ran. The last one ran `cat scripts/release.cs` and `cat` on files under `tests/` and `.claude/rules/`.
+  - No rule file arrived after these four Bash calls and before the Read.
+  - 19:43:18: the Read call. At 19:43:19, the rule files arrived.
+  - These were the rules without a `paths:` filter, and `development.md`, `testing-discipline.md`, and `test-temp-paths.md`, from the worktree.
+    `development.md` and `testing-discipline.md` also arrived from the main checkout.
+  - `test-temp-paths.md` did not arrive from the main checkout. Its filter is `tests/**/*.cs`, which does not end in `/**`.
+- Correction: the team lead understood that no `cd` came before this Read. A `cd` did come before it. The rules did not arrive until the Read.
+- Effect on the earlier case of 2026-11-26: that case infers that a Bash `cat` triggered the load.
+  Here, a Bash command with `cat scripts/release.cs` did not trigger a load. This is evidence against that inference.
+  The trigger of the earlier case is still not known.
+- Evidence: the scribe re-derived these events from the session transcript of the teammate. The transcript is only on the machine of this session.
+  `F=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/86b94571-e52f-4f2a-a382-43d2785cc12e.jsonl`
+  - The rules at the start: `grep -m1 '"type":"instructions"' "$F" | grep -oE '/home/[^ "\\]*\.claude/rules/[^ "\\:]*\.md' | sort -u`.
+  - The directory change and the rule files: `python3 -I -c 'import json,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], r["attachment"]["type"], r["attachment"].get("path") or r["attachment"]["snapshot"]["workingDirectory"]) for r in R if (r.get("attachment") or {}).get("type") in ("environment","nested_memory") and r["timestamp"]<"2026-11-26T19:43:20"]' "$F"`.
+  - The calls and the report of the teammate: `python3 -I -c 'import json,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], b["name"], b["input"].get("command") or b["input"].get("file_path") or b["input"].get("message") or "") for r in R if r.get("type")=="assistant" and r["timestamp"]<"2026-11-26T19:43:24" for b in r["message"]["content"] if b.get("type")=="tool_use"]' "$F"`.
+  - The filters: `rg -n -A3 '^paths:' .claude/rules/development.md .claude/rules/testing-discipline.md .claude/rules/test-temp-paths.md`.
+- Cause: this case agrees with the verified cause in the case of 2026-11-25 (a Read in a worktree, and `/**` filters that match at any depth). No new probe ran.
+- Effect: The teammate named two effects: the cost in context, and a risk of conflict if the copies differ on a branch.
+  The scribe did not measure the cost. The scribe did not compare the copies.
+- Positive note for the trial: the teammate sent this report at 19:43:22, about 4 seconds after the load, and not only in its final report.
