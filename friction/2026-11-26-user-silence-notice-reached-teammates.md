@@ -11,6 +11,8 @@
   - The team context of a teammate says: "Just writing a response in text is not visible to others on your team".
   - The teammate could not tell who reads the answer (second-hand — `impl-release-tag`).
     It reported this late, at 19:45:25, as it said itself.
+  - At 19:45:43, after its checks of the change, the notice reached the teammate a second time.
+    It answered in plain text again, and then sent its summary.
   - The leader transcript holds the same type of attachment several times. The team lead reported this too.
   - The transcript of the scribe also holds it several times. The scribe answered in plain text each time and continued.
 - Evidence: the scribe re-derived the notices, their times, and the answer from the transcripts. The transcripts are only on the machine of this session. They are in `~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/`.
