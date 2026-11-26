@@ -18,6 +18,8 @@
   - `verify-release-tag` (`requirements-standard`, pane %4) got the same notice at 20:02:24 UTC.
     It arrived together with [the missing verdict of auto mode](2026-11-26-auto-mode-no-verdict-after-cd-moved-shell.md).
     The teammate answered in plain text. The scribe re-derived this from its transcript. For the commands, see that entry.
+  - `verify-release-tag` got the notice a second time at 20:03:26 UTC, directly after a Read. It answered in plain text again.
+    The commands are in the third case of 2026-11-26 in [the entry about the double load of rules](2026-11-08-read-in-worktree-dual-rules.md).
 - Evidence: the scribe re-derived the notices, their times, and the answer from the transcripts. The transcripts are only on the machine of this session. They are in `~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/`.
   - For `impl-release-tag`, set `F=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/86b94571-e52f-4f2a-a382-43d2785cc12e.jsonl`.
     - The notices: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], (r.get("attachment") or {}).get("text")) for r in R if (r.get("attachment") or {}).get("type")=="silent_turn_reminder"]' "$F"`.
