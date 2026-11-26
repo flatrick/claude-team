@@ -61,4 +61,18 @@
     - The reset text: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], m) for r in R if r.get("type")=="user" and r["timestamp"]<"2026-11-26T19:40:00" and isinstance(r["message"]["content"], list) for b in r["message"]["content"] if b.get("type")=="tool_result" for m in re.findall(r"Shell cwd was reset to [^\\\"]+", b["content"] if isinstance(b["content"], str) else json.dumps(b["content"], ensure_ascii=False))]' "$F"`.
   - Cause: the scribe used `cd` (verified by the commands above). Not verified: why the harness reset the shell. We infer that the target folder is outside the directories that the session can work in. The Bash tool description says that the shell then returns to the start folder.
   - Effect: none this time. The scribe made no write while the shell was in the main checkout.
+- Case 5 (2026-11-26, Claude Code 2.1.332): team `session-6fcd6303`. The leader `team-lead`, preset `team-leader`, pane %0, started in the main checkout.
+  - 19:46:05 UTC: for a read-only survey, the leader ran a Bash command that started with `cd .../.worktrees/release-tag-untracked && git status --short && git diff --stat && sed ...`.
+    The harness then reported the worktree as the primary working directory.
+  - 19:46:08: the leader ran `cd` back to the main checkout. At 19:46:09, the harness reported the main checkout again.
+  - The harness texts "This is a git worktree", "Do NOT `cd` to the original repository root", and "The primary working directory is no longer a git worktree": NOT RE-DERIVED (second-hand — the team lead; the command below shows the directories, not these texts).
+  - The scope of this leader is the whole repository. Thus it must go back to the main checkout, and the text "Do NOT `cd` to the original repository root" conflicts with that scope.
+  - [worktree-workflow.md](../.claude/rules/worktree-workflow.md) says to use `git -C <worktree>` for read-only surveys. The leader did not do this (the team lead says this too).
+  - Evidence: the scribe re-derived the two calls and the two directory changes from the leader transcript. The transcripts are only on the machine of this session. They are in `~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/`.
+    `F=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/6fcd6303-d622-45e9-8cab-7e1fa9435a61.jsonl`
+    - The calls: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], b["input"]["command"].split(" && git")[0]) for r in R if r.get("type")=="assistant" and "2026-11-26T19:46:00"<r["timestamp"]<"2026-11-26T19:46:10" for b in r["message"]["content"] if b["type"]=="tool_use" and b["name"]=="Bash"]' "$F"`.
+    - The directories: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], r["attachment"]["snapshot"]["workingDirectory"]) for r in R if (r.get("attachment") or {}).get("type")=="environment" and "2026-11-26T19:46:00"<r["timestamp"]<"2026-11-26T19:46:10"]' "$F"`.
+    - No write occurred while the shell was in the worktree: NOT RE-DERIVED (second-hand — the team lead).
+  - Cause: verified for the move: the command used `cd`. Not verified for the harness texts.
+  - Effect: none this time.
 - Status: open
