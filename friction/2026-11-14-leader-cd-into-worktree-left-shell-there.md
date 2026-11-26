@@ -43,4 +43,22 @@
     NOT RE-DERIVED (conditions gone — the harness text is only in the transcript of the scribe).
   - Cause: not verified for the harness note. For the move of the shell, the leader used `cd` and not `git -C`, an absolute path, or a subshell (second-hand).
   - Effect: none this time. The risk is the same as in the earlier cases.
+- Case 4 (2026-11-26, Claude Code 2.1.332): team `session-6fcd6303`, teammate `friction-scribe`, preset `friction-scribe`, pane %2. The session started in the main checkout. Its assigned worktree was `.worktrees/friction-log`.
+  - 19:39:21 UTC: a Bash command of the scribe ran `cd $R/.worktrees/friction-log`. The `cd` was not at the start of the command.
+    The harness then reported the worktree as the primary working directory, with a note that says "Do NOT `cd` to the original repository root".
+  - 19:39:25: the next command ran `cd` into a folder under `~/.claude/projects/`, to read session transcripts.
+    The tool result said "Shell cwd was reset to /home/flatrick/src/github/flatrick/claude-team".
+    The harness then reported the main checkout as the primary working directory again.
+    Thus the shell did not return to the assigned worktree.
+  - 19:39:33 and 19:39:40: two more commands with the same `cd` got the same reset text.
+  - 19:39:56: a later command ran `cd` into the worktree, and the harness reported the worktree again.
+  - The scribe did not apply [worktree-workflow.md](../.claude/rules/worktree-workflow.md), which was in its context. The rule says to use `git -C`, an absolute path, or a subshell.
+  - Evidence: the scribe observed this case itself and re-derived it from its session transcript. The transcript is only on the machine of this session.
+    `F=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/74736566-ffb8-4a96-b1b1-6b1162516f61.jsonl`
+    Each command reads only records before 19:40:00, because later calls quote the same texts.
+    - The directory reports: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], ";".join(re.findall(r"Primary working directory: [^\\\"]+", json.dumps(r, ensure_ascii=False)))) for r in R if (r.get("attachment") or {}).get("type")=="environment" and r["timestamp"]<"2026-11-26T19:40:00"]' "$F"`.
+    - The `cd` in each command: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], " ".join(re.findall(r"(?:^|\n|; )cd [^ \n;&]+", b["input"]["command"]))) for r in R if r.get("type")=="assistant" and r["timestamp"]<"2026-11-26T19:40:00" for b in r["message"]["content"] if b.get("type")=="tool_use" and b.get("name")=="Bash"]' "$F"`.
+    - The reset text: `python3 -I -c 'import json,re,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], m) for r in R if r.get("type")=="user" and r["timestamp"]<"2026-11-26T19:40:00" and isinstance(r["message"]["content"], list) for b in r["message"]["content"] if b.get("type")=="tool_result" for m in re.findall(r"Shell cwd was reset to [^\\\"]+", b["content"] if isinstance(b["content"], str) else json.dumps(b["content"], ensure_ascii=False))]' "$F"`.
+  - Cause: the scribe used `cd` (verified by the commands above). Not verified: why the harness reset the shell. We infer that the target folder is outside the directories that the session can work in. The Bash tool description says that the shell then returns to the start folder.
+  - Effect: none this time. The scribe made no write while the shell was in the main checkout.
 - Status: open
