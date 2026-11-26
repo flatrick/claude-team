@@ -105,8 +105,17 @@ static int RunTag(string root)
     if (!Git(root, ["symbolic-ref", "--short", "-q", "HEAD"], out var branchOut) || branchOut.Trim() != "main")
         return Fail("The checkout is not on the main branch. Run tag on main.");
 
-    if (!Git(root, ["status", "--porcelain"], out var status) || status.Trim().Length > 0)
-        return Fail("The working tree has uncommitted changes. Commit or discard them first.");
+    var statusRead = Git(root, ["status", "--porcelain"], out var status);
+    if (!statusRead || status.Trim().Length > 0)
+    {
+        // A failed command gives empty output, and All is true for an empty set. Thus check the exit code before the lines.
+        // After a successful command, the condition above makes sure that the output is not empty.
+        var onlyUntracked = statusRead
+            && status.Split('\n', StringSplitOptions.RemoveEmptyEntries).All(line => line.StartsWith("??", StringComparison.Ordinal));
+        return Fail(onlyUntracked
+            ? "The working tree has untracked files. Commit, delete, or ignore them first."
+            : "The working tree has uncommitted changes. Commit or discard them first.");
+    }
 
     if (!Run(root, "git", ["fetch", "origin"], out _, out var fetchErr))
         return Fail($"git fetch origin failed.{Environment.NewLine}{fetchErr}");
