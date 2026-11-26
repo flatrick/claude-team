@@ -25,4 +25,22 @@
   The file name keeps the word "leader", because the file name is the ID of the entry. The entry now covers a teammate too.
   Re-derive the rule text: `rg -n 'Do not .cd. to the repo root' .claude/rules/worktree-workflow.md`.
   The scribe observed this case itself. The harness text is in the transcript of the scribe only: NOT RE-DERIVED (conditions gone — the shell state of that call). Re-create it with `cd <other-worktree> && pwd`.
+- Case 3 (2026-11-26, Claude Code 2.1.332 in the scribe session): team `session-781049cc`. The leader `claude-team` (preset `team-leader`) started in the main checkout. The case has two calls.
+  - Call A: to read the friction notes, the leader ran a Bash command that started with `cd /home/flatrick/src/github/flatrick/claude-team/friction && ...`.
+    The harness then reported "Primary working directory: .../claude-team/friction".
+    The next call ran `cd` back to the repository root.
+  - Call B: to read the artifacts of the change `teammate-state-text`, the leader ran a command that started with `cd .../.worktrees/teammate-state-text/openspec/changes/teammate-state-text && find ... && cat ...`.
+    The harness reported the worktree as the primary working directory.
+    It added the note "This is a git worktree ... Do NOT cd to the original repository root".
+    The leader ran `cd` back to the main checkout in the next call. No write and no build ran between the two calls.
+  - The rule `worktree-workflow.md` was in the context of the leader for both calls. It has no `paths:` filter.
+  - The harness note in call B tells the session not to go back to the original repository root. The scope of this leader is the main checkout. Thus the note disagrees with the scope of the leader.
+  - Evidence: NOT RE-DERIVED (second-hand — the team lead observed both calls, not the scribe; the shell state of those calls is gone, and the proof is only in the transcript of the leader).
+    The missing filter: `rg -n '^paths:' .claude/rules/worktree-workflow.md` finds nothing.
+  - A related observation of the scribe, from the same day: its first Bash command started with `cd` into its assigned worktree `.worktrees/friction-log`.
+    Later, the harness reported that worktree as the primary working directory, with a note that says "Do NOT `cd` to the original repository root".
+    The scribe was assigned to that worktree, so this had no risk.
+    NOT RE-DERIVED (conditions gone — the harness text is only in the transcript of the scribe).
+  - Cause: not verified for the harness note. For the move of the shell, the leader used `cd` and not `git -C`, an absolute path, or a subshell (second-hand).
+  - Effect: none this time. The risk is the same as in the earlier cases.
 - Status: open
