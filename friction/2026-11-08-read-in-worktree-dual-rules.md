@@ -85,3 +85,27 @@
 - Effect: The teammate named two effects: the cost in context, and a risk of conflict if the copies differ on a branch.
   The scribe did not measure the cost. The scribe did not compare the copies.
 - Positive note for the trial: the teammate sent this report at 19:43:22, about 4 seconds after the load, and not only in its final report.
+
+## Case 2026-11-26 (third): a Read in the worktree of a verifier
+
+- Date: 2026-11-26
+- Claude Code version: 2.1.332 (Claude Code)
+- Setup: team `session-6fcd6303`. Teammate `verify-release-tag`, preset `requirements-standard`, pane %4, worktree `.worktrees/release-tag-untracked`.
+- Observation:
+  - At the start, the context held the rules of the main checkout.
+  - The teammate used `cd` into the worktree in Bash calls. It read files there with `cat`. These included `scripts/release.cs` and files under `.claude/rules/`.
+    No rule file arrived after these calls.
+  - At 20:03:26 UTC, it made one Read call for 8 lines of `design.md` of the change, from line 72. This was its first Read.
+    Directly after it, the rules without a `paths:` filter arrived from the worktree.
+  - No second copy of a rule with a `paths:` filter arrived.
+- This is the third teammate of this team with a report of the double load, after `req-release-tag` and `impl-release-tag`.
+  For `impl-release-tag` and this teammate, the load came directly after a Read.
+  `req-release-tag` made no Read before its load.
+- Effect on the first case of 2026-11-26: this is more evidence against the inferred Bash `cat` trigger. The trigger of that case is still not known.
+- Evidence: the scribe re-derived these events from the transcript of the teammate. The transcript is only on the machine of this session.
+  `F=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team/7daa8827-017e-45e7-ac41-7c9f57358598.jsonl`
+  - The rule files and the user-silence notices: `python3 -I -c 'import json,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], a.get("type"), a.get("path") or "") for r in R for a in [r.get("attachment") or {}] if a.get("type") in ("nested_memory","silent_turn_reminder") and r["timestamp"]<"2026-11-26T20:03:30"]' "$F"`.
+  - The calls and the plain text: `python3 -I -c 'import json,sys; R=[json.loads(l) for l in open(sys.argv[1], encoding="utf-8")]; [print(r["timestamp"], b.get("name") or b.get("text"), json.dumps(b.get("input") or "")) for r in R if r.get("type")=="assistant" and r["timestamp"]<"2026-11-26T20:03:30" for b in r["message"]["content"] if b["type"] in ("tool_use","text")]' "$F"`.
+  - The rules at the start: `grep -m1 '"type":"instructions"' "$F" | grep -c '/claude-team/\.claude/rules/'` prints `1`: the start record names rules of the main checkout.
+- Cause: this case agrees with the verified cause in the case of 2026-11-25. No new probe ran.
+- Effect: the teammate had the rules without a `paths:` filter two times in its context.
