@@ -31,3 +31,23 @@
 - Cause: not verified. We do not know when the harness sends this notice, or if it means it for teammates.
 - Effect: a small cost for the extra text. The teammate was not sure who reads its plain text.
 - Status: open
+
+## Case 2026-11-28: the notice reached three teammates of one team
+
+- Claude Code version: 2.1.332 (Claude Code)
+- Setup: team `session-56a50499`. The leader. Teammates `fixup-squash` (preset `implementer-standard`, pane %1), `findings-fix` (preset `implementer-standard`, pane %2), and `friction-scribe` (preset `friction-scribe`, pane %3).
+- Observation:
+  - Each of the three teammates and the leader got the notice with the same text as above. Each time, it is an attachment of the type `silent_turn_reminder`.
+  - The times in UTC, as of the check of the scribe:
+    - `fixup-squash`: 22:10:52.
+    - `findings-fix`: 22:15:03.
+    - `friction-scribe`: 22:17:22 and 22:18:08.
+    - The leader: 22:10:41, 22:14:59, and 22:17:06.
+  - Each notice to a teammate came after tool calls. Each time, the teammate answered in plain text and then continued with a tool call.
+- Evidence: the scribe re-derived the notices and the answers from the transcripts. The transcripts are only on the machine of this session.
+  - Set `D=~/.claude/projects/-home-flatrick-src-github-flatrick-claude-team--worktrees-release-tag-untracked`.
+  - The files in `$D` are: `fixup-squash` `cee3cf39-5ee3-408a-b04c-9347479e1f71.jsonl`, `findings-fix` `d1566be6-361b-45d5-955c-f9e6bb493c4d.jsonl`, `friction-scribe` `e426bf20-f4c6-4f58-8927-80e414e149a2.jsonl`, and the leader `56a50499-b41f-41b7-99e2-43f9fdba62cc.jsonl`.
+  - The times of the notices: `jq -r 'select(.attachment.type?=="silent_turn_reminder")|input_filename+" "+.timestamp+" "+.attachment.text' "$D"/{cee3cf39,d1566be6,e426bf20,56a50499}-*.jsonl`.
+  - The calls and the text of one transcript, in sequence with the notices: set `F` to one file, then run `jq -r 'if .attachment.type?=="silent_turn_reminder" then .timestamp+" NOTICE" elif .type=="assistant" then .timestamp+" "+(.message.content[]|select(.type=="text" or .type=="tool_use")|(.name//.text[0:200])) else empty end' "$F"`.
+- Cause: not verified. This case does not show when the harness sends the notice.
+- Effect: each teammate wrote extra text. We saw no other effect in this case.
