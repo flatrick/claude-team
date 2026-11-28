@@ -50,3 +50,41 @@ Source: `scripts/release.cs` (`RunTag`, the final `Console.WriteLine`).
 - **WHEN** the script creates the tag `v0.2.0`
 - **THEN** standard output shows `git push origin v0.2.0`
 - **AND** `origin` has no new tag
+
+### Requirement: Tag names untracked files when only they block
+
+If only untracked files make the working tree not clean, the `tag` mode SHALL print `The working tree has untracked files. Commit, delete, or ignore them first.` to standard error.
+It SHALL then create no tag and exit with code 1.
+
+Source: `scripts/release.cs` (`RunTag`). Test: `ReleaseScriptTests.cs` (`Tag_with_only_untracked_files_names_untracked_files`).
+
+#### Scenario: Only untracked files
+
+- **WHEN** the script runs `-- tag` on `main`, and the only change in the working tree is an untracked file
+- **THEN** standard error shows `The working tree has untracked files. Commit, delete, or ignore them first.`
+- **AND** standard error does not contain `uncommitted changes`
+- **AND** no tag is created
+- **AND** the exit code is 1
+
+### Requirement: Tag names uncommitted changes for tracked files
+
+If a tracked file has a change, staged or not staged, the `tag` mode SHALL print `The working tree has uncommitted changes. Commit or discard them first.` to standard error.
+It SHALL then create no tag and exit with code 1.
+
+Source: `scripts/release.cs` (`RunTag`). Tests: `ReleaseScriptTests.cs` (`Tag_with_only_tracked_changes_names_uncommitted_changes`, `Tag_with_only_staged_changes_names_uncommitted_changes`, `Tag_with_tracked_changes_and_untracked_files_names_uncommitted_changes`).
+
+#### Scenario: Only changes to tracked files
+
+- **WHEN** the script runs `-- tag` on `main`, a tracked file has a change, and no untracked file exists
+- **THEN** standard error shows `The working tree has uncommitted changes. Commit or discard them first.`
+- **AND** standard error does not contain `untracked files`
+- **AND** no tag is created
+- **AND** the exit code is 1
+
+#### Scenario: Tracked changes and untracked files
+
+- **WHEN** the script runs `-- tag` on `main`, a tracked file has a change, and an untracked file exists
+- **THEN** standard error shows `The working tree has uncommitted changes. Commit or discard them first.`
+- **AND** standard error does not contain `untracked files`
+- **AND** no tag is created
+- **AND** the exit code is 1
