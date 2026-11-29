@@ -13,7 +13,7 @@ public sealed class ReleaseScriptTests : IDisposable
     private static readonly TimeSpan ProcessLimit = TimeSpan.FromMinutes(3);
 
     // The names of the variables that tie Git to one repository, for example GIT_DIR.
-    private static readonly string[] RepositoryVariables = ReadRepositoryVariables();
+    internal static readonly string[] RepositoryVariables = ReadRepositoryVariables();
 
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("claude-team-release-tests-");
     private readonly string _repository;
