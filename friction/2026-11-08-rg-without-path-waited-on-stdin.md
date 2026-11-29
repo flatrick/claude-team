@@ -16,3 +16,13 @@
 - Cause: verified for the rule in the man page. That the call had a readable stdin is inferred from the wait.
 - Effect: About two minutes lost. The worktree add in the same call did not run.
 - Status: open.
+- Case 2 (2026-11-29, Claude Code 2.1.332, Windows): the leader session of team `session-85580af7`. The command was `cat`, not `rg`. The class is the same: a command with no input file waited on standard input.
+  - Observation: The leader ran a Bash command chain that started with `cd <dir> && cat > /dev/null && true; ...`.
+    The bare `cat` had no input file and no input redirect.
+    The Bash call hit its 120 s timeout and moved to the background. The leader stopped it with `TaskStop`.
+    A later `awk` command in the same chain had `< /dev/null`.
+  - Timeline (UTC): 09:32:37 the call. 09:34:37 the move to the background. 09:34:40 the `TaskStop`.
+  - Evidence: the scribe read these records on 2026-11-29: `rg -n 'cat > /dev/null && true|did not complete within its 120s' ~/.claude/projects/C--src-github-flatrick-claude-team--worktrees-fix-release-tag-untracked/85580af7-cbc2-4d83-9d40-f0f648b61009.jsonl`.
+    The statement that no file changed: NOT RE-DERIVED (second-hand — the leader reported it; the scribe did not compare the files).
+  - Cause: verified for the command text. The leader made the error. That `cat` waited for the end of standard input is inferred from the timeout and the missing input.
+  - Effect: About two minutes lost. The commands after `cat` did not run before the `TaskStop` (inferred from the order of the chain).
