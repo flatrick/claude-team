@@ -20,6 +20,7 @@ public sealed class ProgramProcessTests : IDisposable
         info.Environment["HOME"] = home;
         info.Environment["USERPROFILE"] = home;
         info.Environment.Remove("TMUX");
+        RemoveRepositoryVariables(info);
         using var process = Process.Start(info)!;
         var output = process.StandardOutput.ReadToEnd();
         process.StandardError.ReadToEnd();
@@ -27,24 +28,56 @@ public sealed class ProgramProcessTests : IDisposable
         return (process.ExitCode, output);
     }
 
+    private static void RemoveRepositoryVariables(ProcessStartInfo info)
+    {
+        foreach (var name in ReleaseScriptTests.RepositoryVariables)
+            info.Environment.Remove(name);
+    }
+
+    // On Windows, the tool ignores HOME and USERPROFILE and uses the real user profile.
+    // Thus a test of --update must use the target "repo", which writes only under this temporary repository.
+    private string InitWorkRepository()
+    {
+        var work = Directory.CreateDirectory(Path.Combine(_root.FullName, "work")).FullName;
+        var info = new ProcessStartInfo("git") { WorkingDirectory = work, RedirectStandardOutput = true };
+        info.ArgumentList.Add("init");
+        RemoveRepositoryVariables(info);
+        using var process = Process.Start(info)!;
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+        return work;
+    }
+
     [Fact]
     public void Help_with_update_prints_help_writes_no_file_and_exits_0()
     {
-        var (exitCode, output) = Run("--help", "--update", "both");
+        var work = InitWorkRepository();
+
+        var (exitCode, output) = Run("--help", "--update", "repo");
 
         Assert.Equal(0, exitCode);
         Assert.StartsWith("Starts a Claude team leader", output);
-        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root.FullName, "work")));
+        Assert.Equal([".git"], Directory.GetFileSystemEntries(work).Select(Path.GetFileName));
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root.FullName, "home")));
     }
 
     [Fact]
     public void Update_dry_run_prints_the_changes_and_writes_no_file()
     {
-        var (exitCode, output) = Run("--update", "global", "--dry-run");
+        var work = InitWorkRepository();
+
+        var (exitCode, output) = Run("--update", "repo", "--dry-run");
 
         Assert.Equal(0, exitCode);
-        Assert.Contains("Would add ", output);
+        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        Assert.Equal(ShippedFiles.All.Count, lines.Length);
+        Assert.All(lines, line =>
+        {
+            Assert.StartsWith("Would add ", line);
+            Assert.Contains($"{_root.Name}/work/", line.Replace('\\', '/'));
+        });
+        Assert.Equal([".git"], Directory.GetFileSystemEntries(work).Select(Path.GetFileName));
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root.FullName, "home")));
     }
 

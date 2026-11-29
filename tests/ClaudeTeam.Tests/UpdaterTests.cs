@@ -104,6 +104,28 @@ public sealed class UpdaterTests : IDisposable
         Assert.All(before, pair => Assert.Equal(pair.Value, File.ReadAllText(pair.Key)));
     }
 
+    [Theory]
+    [InlineData(InstallTarget.Global)]
+    [InlineData(InstallTarget.Both)]
+    public void Dry_run_of_the_user_profile_writes_nothing_and_names_each_change(InstallTarget target)
+    {
+        InstallAll(Home);
+        var protocol = PathUnder(Home, Shipped("skills/team-protocol/SKILL.md"));
+        var leader = PathUnder(Home, Shipped("agents/team-leader.md"));
+        File.Delete(protocol);
+        File.WriteAllText(leader, Shipped("agents/team-leader.md").Text.Replace("effort: low", "effort: high"));
+        var before = AllFiles(Home).ToDictionary(file => file, File.ReadAllBytes);
+
+        var run = Updater.Run(target, Repo, Home, dryRun: true);
+
+        Assert.Equal(0, run.ExitCode);
+        Assert.Equal(before.Keys.Order().ToArray(), AllFiles(Home));
+        Assert.All(before, pair => Assert.Equal(pair.Value, File.ReadAllBytes(pair.Key)));
+        Assert.False(Directory.Exists(Repo));
+        Assert.Contains($"Would add {protocol}", run.Lines);
+        Assert.Contains($"Would replace {leader} (edited)", run.Lines);
+    }
+
     [Fact]
     public void An_earlier_shipped_text_is_labeled_older_shipped_version()
     {
