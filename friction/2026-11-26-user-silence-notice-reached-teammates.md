@@ -51,3 +51,22 @@
   - The calls and the text of one transcript, in sequence with the notices: set `F` to one file, then run `jq -r 'if .attachment.type?=="silent_turn_reminder" then .timestamp+" NOTICE" elif .type=="assistant" then .timestamp+" "+(.message.content[]|select(.type=="text" or .type=="tool_use")|(.name//.text[0:200])) else empty end' "$F"`.
 - Cause: not verified. This case does not show when the harness sends the notice.
 - Effect: each teammate wrote extra text. We saw no other effect in this case.
+
+## Case 2026-11-29: the notice reached teammates on Windows
+
+- Claude Code version: 2.1.332 (Claude Code)
+- Setup: Windows 11, team `session-85580af7`. The teammates include `friction-scribe` (preset `friction-scribe`, pane %4), `windows-tests` (preset `test-runner`, pane %2), and `fix-review` (agent type `general-purpose`).
+- Observation:
+  - `friction-scribe` got the notice three times, with the same text as above. Each time, it is an attachment of the type `silent_turn_reminder`.
+  - The first notice came at 09:42:23 UTC, after two Bash calls. The second came at 09:43:27 UTC, directly after a Bash call that [failed with a quoting error](2026-11-29-large-bash-command-failed-with-quoting-error.md).
+    The third came at 09:54:24 UTC, while the scribe wrote this case.
+  - Each time, the scribe answered in plain text and then continued with a Bash call.
+  - `windows-tests` got the notice at 09:29:10 UTC. `fix-review` got it at 09:42:38, 09:45:08, and 09:53:09 UTC.
+  - At the time of the check, the transcripts of the leader and of `windows-fix` held no such attachment.
+- Evidence: the scribe re-derived the notices of all transcripts, and the calls and the text of its own transcript. The transcripts are local files on the Windows machine.
+  - Set `D=~/.claude/projects/C--src-github-flatrick-claude-team--worktrees-fix-release-tag-untracked`.
+  - The files in `$D` are: `friction-scribe` `431909f4-d3ed-4614-a643-a13f90255405.jsonl`, `windows-tests` `2e3638cf-8689-426c-bff1-824453fe4206.jsonl`, `fix-review` `d9f1d77c-d0e1-4075-b13b-3c818bfd9516.jsonl`, `windows-fix` `dbfe8e85-2e83-4e61-87d8-b365977fc5a4.jsonl`, and the leader `85580af7-cbc2-4d83-9d40-f0f648b61009.jsonl`.
+  - The times of the notices: `rg --with-filename -o '"type":"silent_turn_reminder".{0,300}"timestamp":"[^"]+"' $D/{431909f4,2e3638cf,d9f1d77c,dbfe8e85,85580af7}-*.jsonl`.
+  - The calls and the text around the notices: read the records of the types `assistant` and `silent_turn_reminder` in the scribe file, in sequence. This machine has no `jq`; the scribe used a short Python script.
+- Cause: not verified. This case does not show when the harness sends the notice.
+- Effect: the scribe wrote extra text. We saw no other effect on the scribe. The scribe did not check the effect on the other teammates.
