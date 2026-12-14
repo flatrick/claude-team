@@ -24,6 +24,20 @@ public sealed class ShippedContentTests
 
     private static string Body(string name) => Split(TextOf(name)).Body;
 
+    private static string Resource(string skill, string file) => TeamSkills.ResourceText(skill, file);
+
+    public static TheoryData<string, string> ResourceCases
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var skill in new[] { "start-teammate", "end-teammate" })
+                foreach (var file in new[] { "pane.md", "in-process.md" })
+                    data.Add(skill, file);
+            return data;
+        }
+    }
+
     [Theory]
     [MemberData(nameof(OwnNames))]
     public void First_body_line_invokes_the_local_skill(string name)
@@ -115,9 +129,11 @@ public sealed class ShippedContentTests
     public void Start_skill_gives_psmux_and_powershell_forms()
     {
         var text = TeamSkills.Text("start-teammate");
-        Assert.Contains("tmux list-panes -a -F '#{pane_id} #{pane_title}'", text);
-        Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", text);
-        Assert.Contains("not tested on Windows", text);
+        var pane = Resource("start-teammate", "pane.md");
+        Assert.Contains("tmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
+        Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
+        Assert.Contains("psmux capture-pane -p -t <pane id>", pane);
+        Assert.Contains("not tested on Windows", pane);
         Assert.Contains("$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", text);
         AssertChecksDecide(text);
     }
@@ -126,7 +142,9 @@ public sealed class ShippedContentTests
     public void End_skill_gives_psmux_and_powershell_forms()
     {
         var text = TeamSkills.Text("end-teammate");
-        Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", text);
+        var pane = Resource("end-teammate", "pane.md");
+        Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
+        Assert.Contains("not tested on Windows", pane);
         Assert.Contains("not tested on Windows", text);
         Assert.Contains("Get-Date", text);
         Assert.Contains("Start-Sleep", text);
@@ -170,7 +188,7 @@ public sealed class ShippedContentTests
     private static string PowerShellWaitStep()
     {
         var text = TeamSkills.Text("end-teammate");
-        return Assert.Single(text.Split('\n'), line => line.TrimStart().StartsWith("- PowerShell", StringComparison.Ordinal));
+        return Assert.Single(text.Split('\n'), line => line.TrimStart().StartsWith("- PowerShell", StringComparison.Ordinal) && line.Contains("Get-Date"));
     }
 
     [Fact]
@@ -233,6 +251,192 @@ public sealed class ShippedContentTests
         Assert.Contains("If the file is empty or holds only `[]`, the teammate has the message.", section);
         Assert.Contains("Wait for its reply, and do not treat the notice as a refusal.", section);
         Assert.DoesNotContain("timestamp", section, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [MemberData(nameof(ResourceCases))]
+    public void Resource_text_has_no_repository_conventions_and_no_local_extension_line(string skill, string file)
+    {
+        var text = Resource(skill, file);
+        foreach (var forbidden in Forbidden)
+            Assert.DoesNotContain(forbidden, text, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("-local", text);
+        Assert.False(text.StartsWith("---\n", StringComparison.Ordinal), "A resource file has no front matter.");
+        Assert.DoesNotContain("Invoke the skill", text);
+    }
+
+    [Theory]
+    [InlineData("start-teammate")]
+    [InlineData("end-teammate")]
+    public void Skill_selects_the_steps_by_backend_type_and_links_both_resource_files(string skill)
+    {
+        var text = TeamSkills.Text(skill);
+        Assert.Contains("[`_resources/pane.md`](_resources/pane.md)", text);
+        Assert.Contains("[`_resources/in-process.md`](_resources/in-process.md)", text);
+        Assert.Contains("`backendType`", text);
+        Assert.Contains("`tmux`", text);
+        Assert.Contains("`in-process`", text);
+        Assert.Contains("find the member entry by its `name` field in the `members` list", text);
+        Assert.Contains("`backendType: \"in-process\"` and `tmuxPaneId: \"leader\"` in both modes", text);
+        Assert.Contains("The entry of the leader does not show the mode of a teammate.", text);
+    }
+
+    [Theory]
+    [InlineData("start-teammate")]
+    [InlineData("end-teammate")]
+    public void Skill_gives_a_bash_and_a_powershell_read_of_the_backend_type(string skill)
+    {
+        var text = TeamSkills.Text(skill);
+        var lines = text.Split('\n');
+        var bash = Assert.Single(lines, line => line.TrimStart().StartsWith("- bash: `python3 -I -c", StringComparison.Ordinal)
+            && line.Contains("backendType"));
+        Assert.Contains("m.get(\"name\")==sys.argv[2]", bash);
+        var powerShell = Assert.Single(lines, line => line.TrimStart().StartsWith("- PowerShell", StringComparison.Ordinal)
+            && line.Contains("backendType"));
+        Assert.Contains("ConvertFrom-Json", powerShell);
+        Assert.Contains("not tested on Windows", powerShell);
+    }
+
+    private static string[] CommandLines(string text, string startsWith, string contains)
+        => text.Split('\n')
+            .Select(line => line.Trim())
+            .Where(line => line.StartsWith(startsWith, StringComparison.Ordinal) && line.Contains(contains))
+            .ToArray();
+
+    // The two skills repeat these commands on purpose: each skill must work when it is the only one loaded.
+    [Theory]
+    [InlineData("- bash: `python3", "backendType")]
+    [InlineData("- PowerShell", "backendType")]
+    public void The_backend_type_read_is_identical_in_both_skills(string startsWith, string contains)
+    {
+        var start = CommandLines(TeamSkills.Text("start-teammate"), startsWith, contains);
+        var end = CommandLines(TeamSkills.Text("end-teammate"), startsWith, contains);
+        Assert.Single(start);
+        Assert.Equal(start, end);
+    }
+
+    [Fact]
+    public void The_leader_entry_sentence_is_identical_in_both_skills()
+    {
+        const string note = "The entry of the leader does not show the mode of a teammate. "
+                            + "It has `backendType: \"in-process\"` and `tmuxPaneId: \"leader\"` in both modes.";
+        Assert.Contains(note, TeamSkills.Text("start-teammate"));
+        Assert.Contains(note, TeamSkills.Text("end-teammate"));
+    }
+
+    [Theory]
+    [InlineData("- tmux: `tmux list-panes")]
+    [InlineData("- psmux: `psmux list-panes")]
+    public void The_pane_list_command_is_identical_in_both_pane_files(string startsWith)
+    {
+        var start = CommandLines(Resource("start-teammate", "pane.md"), startsWith, "list-panes");
+        var end = CommandLines(Resource("end-teammate", "pane.md"), startsWith, "list-panes");
+        Assert.Single(start);
+        Assert.Equal(start, end);
+    }
+
+    [Fact]
+    public void Start_skill_fails_the_launch_when_no_entry_or_an_unknown_value_is_found()
+    {
+        var text = TeamSkills.Text("start-teammate");
+        Assert.Contains("If no member entry has the name of the new teammate, the launch FAILED. Tell the operator.", text);
+        Assert.Contains("If `backendType` has another value, the check failed. Stop and start no other agent. Copy the config entry, tell the operator, and wait for the decision of the operator.", text);
+    }
+
+    [Fact]
+    public void Start_skill_holds_the_shared_checks_and_the_resources_do_not_repeat_them()
+    {
+        var text = TeamSkills.Text("start-teammate");
+        Assert.Contains("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", text);
+        Assert.Contains("Call the built-in Agent tool", text);
+        Assert.Contains("Start exactly one new agent in each message.", text);
+        Assert.Contains("## Confirm the protocol load", text);
+        foreach (var file in new[] { "pane.md", "in-process.md" })
+        {
+            var resource = Resource("start-teammate", file);
+            Assert.DoesNotContain("CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", resource);
+            Assert.DoesNotContain("Start exactly one new agent", resource);
+            Assert.DoesNotContain("team-protocol loaded", resource);
+            Assert.DoesNotContain("built-in Agent tool", resource);
+        }
+    }
+
+    [Fact]
+    public void End_skill_holds_the_request_and_the_wait_step_and_the_resources_do_not_repeat_them()
+    {
+        var text = TeamSkills.Text("end-teammate");
+        Assert.Contains("\"type\": \"shutdown_request\"", text);
+        Assert.Contains("timeout 40 bash -c", text);
+        Assert.Contains("Get-Date", text);
+        foreach (var file in new[] { "pane.md", "in-process.md" })
+        {
+            var resource = Resource("end-teammate", file);
+            Assert.DoesNotContain("\"type\": \"shutdown_request\"", resource);
+            Assert.DoesNotContain("timeout 40", resource);
+            Assert.DoesNotContain("Get-Date", resource);
+        }
+    }
+
+    [Fact]
+    public void Start_pane_steps_hold_the_pane_checks_the_capture_and_the_stop_rule()
+    {
+        var pane = Resource("start-teammate", "pane.md");
+        Assert.Contains("tmux list-panes -a -F", pane);
+        Assert.Contains("`tmuxPaneId`", pane);
+        Assert.Contains("`inboxes/` is `[]`", pane);
+        Assert.Contains("tmux capture-pane -p -t <pane id>", pane);
+        Assert.Contains("`TaskStop`", pane);
+        Assert.DoesNotContain("in-process.md", pane);
+    }
+
+    [Fact]
+    public void End_pane_steps_check_that_the_pane_is_absent()
+    {
+        var pane = Resource("end-teammate", "pane.md");
+        Assert.Contains("The pane must be absent from the pane list.", pane);
+        Assert.Contains("tmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
+    }
+
+    [Fact]
+    public void Start_in_process_steps_need_two_checks_and_no_pane_or_inbox_file()
+    {
+        var steps = Resource("start-teammate", "in-process.md");
+        Assert.Contains("`backendType` is `in-process`", steps);
+        Assert.Contains("`ListAgents` lists it", steps);
+        Assert.Contains("Do not require an inbox file.", steps);
+        Assert.DoesNotContain("list-panes", steps);
+        Assert.DoesNotContain("capture-pane", steps);
+        Assert.DoesNotContain("tmuxPaneId", steps);
+        Assert.DoesNotContain("pane.md", steps);
+    }
+
+    [Fact]
+    public void Start_in_process_steps_stop_and_report_on_a_failed_check()
+    {
+        var steps = Resource("start-teammate", "in-process.md");
+        Assert.Contains("If a check fails, stop and start no other agent.", steps);
+        Assert.Contains("Copy the config entry as evidence, tell the operator, and wait for the decision of the operator.", steps);
+    }
+
+    [Fact]
+    public void End_in_process_steps_judge_the_shutdown_by_the_wait_step_only()
+    {
+        var steps = Resource("end-teammate", "in-process.md");
+        Assert.DoesNotContain("list-panes", steps);
+        Assert.DoesNotContain("capture-pane", steps);
+        Assert.Contains("Judge the shutdown only by the wait step for the member name.", steps);
+        Assert.Contains("`shutdown_approved`", steps);
+        Assert.Contains("This answer does not replace the wait step.", steps);
+    }
+
+    [Fact]
+    public void The_stop_rule_about_another_pane_is_in_the_start_pane_steps_only()
+    {
+        const string rule = "A stop can close the pane of another agent.";
+        Assert.Contains(rule, Resource("start-teammate", "pane.md"));
+        Assert.DoesNotContain(rule, TeamSkills.Text("start-teammate"));
+        Assert.DoesNotContain(rule, Resource("start-teammate", "in-process.md"));
+        Assert.DoesNotContain("TaskStop", Resource("start-teammate", "in-process.md"));
     }
 
     private static void AssertChecksDecide(string text)
