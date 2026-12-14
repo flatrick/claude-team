@@ -82,7 +82,7 @@ With the target `both`, the last line of the output starts with `Note:`. For a n
 
 `--update` adds each missing shipped file and replaces each file that differs from the text in the tool. This includes the rule. An update overwrites your edits in these files. Run it with `--dry-run` first. The dry run writes nothing. It prints each change as a diff, and it labels a replaced file `older shipped version` or `edited`.
 
-At launch, the launcher warns when the agent, the rule, or a team skill is missing from both locations. It does not warn about a copy that differs from the shipped text. Run `claude-team --help` for the options. The behavior is in [`openspec/specs/launcher/starter-files/install/spec.md`](openspec/specs/launcher/starter-files/install/spec.md).
+At launch, the launcher warns when the agent, the rule, or a team skill file (the `SKILL.md` or a file in `_resources/`) is missing from both locations. It does not warn about a copy that differs from the shipped text. Run `claude-team --help` for the options. The behavior is in [`openspec/specs/launcher/starter-files/install/spec.md`](openspec/specs/launcher/starter-files/install/spec.md).
 
 ### Leader memory
 
