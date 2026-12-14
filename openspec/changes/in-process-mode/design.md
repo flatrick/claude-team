@@ -103,7 +103,7 @@ Each resource file is an `EmbeddedResource` in `src/ClaudeTeam/ClaudeTeam.csproj
 `shipped-hashes.txt` gets a line for each resource file (`skills/<skill name>/_resources/<file> <sha256>`).
 The repository copies in `.claude/skills/<skill name>/_resources/` are identical to the embedded sources.
 Reason: a skill that links to a file that the installer does not write is broken for each user, and `ShippedFiles.All` is the single list that the other parts read.
-The missing-skill warning of the launcher checks `SKILL.md` only. A user with a `SKILL.md` and no resource file gets no warning. `--update` repairs this. A warning change is out of scope.
+The missing-skill warning of the launcher covers each resource file too (D11).
 
 ### D10. Two skills repeat the backend read and the pane-list command on purpose
 
@@ -112,6 +112,14 @@ The operator chose to keep both copies.
 Reason: `AGENTS.md` ("Where instructions live") ranks reliable delivery (rule 1) above one home (rule 2). Each skill must work when it is the only one loaded. For example, the leader can load only `end-teammate` after a context clear.
 Mitigation: tests in `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`The_backend_type_read_is_identical_in_both_skills`, `The_leader_entry_sentence_is_identical_in_both_skills`, `The_pane_list_command_is_identical_in_both_pane_files`) fail when the copies differ.
 Alternative that the operator did not choose: one home for each command, with a reference from the other skill.
+
+### D11. The missing-skill warning covers the resource files
+
+`TeamSkills.MissingWarning` names a skill when its `SKILL.md` or any of its resource files is in neither location. Each file counts as present when it is in the repository or in the user profile, so a skill whose files are split between the two locations gets no warning.
+The warning text and the call in `LaunchOutput.Preflight` stay the same. One warning names each affected skill once.
+Reason: a `SKILL.md` that links to a missing resource file is broken, for example after a copy of only the `SKILL.md` or an install by an older version of the tool. The operator chose that the launch warns about this.
+The advice in the warning, `claude-team --install-leader-agent <repo|global|both>`, does not replace an existing file without `--force`. The operator can run `claude-team --update <repo|global|both>` to add a missing file.
+Alternative that the operator did not choose: no change to the warning, with `--update` as the only repair.
 
 ## Windows and non-Windows paths
 

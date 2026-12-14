@@ -44,3 +44,10 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [ ] 6.3 Run the `openspec-verify-change` skill and write its findings to the ledger.
 - [x] 6.4 In the report, say that tasks 5.1 to 5.3 are done or open.
 - [ ] 6.5 At archive time, replace each "not yet implemented" source line that this change adds in the synced specs with the source file and the test names.
+
+## 7. Warning for resource files
+
+- [x] 7.1 Red tests in `tests/ClaudeTeam.Tests/TeamSkillsTests.cs` for the requirement "Missing-skill warning": a missing resource file names its skill, and files in different locations give no warning. Confirm that they fail because the warning ignores resource files.
+- [x] 7.2 In `src/ClaudeTeam/TeamSkills.cs`, make `MissingWarning` check each resource file in both locations (design D11).
+- [x] 7.3 Update the sentence about the launch warning in `README.md`.
+- [x] 7.4 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.

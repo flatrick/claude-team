@@ -28,6 +28,37 @@ The tool SHALL insert `--agent team-leader` directly after `claude` only when a 
 
 Source: `src/ClaudeTeam/LaunchPlan.cs` (`Build`), `src/ClaudeTeam/PeerRule.cs` (`Marker`), `tests/ClaudeTeam.Tests/LaunchPlanTests.cs` (`Without_the_agent_file_drops_only_the_agent_flag`, `Forwarded_arguments_go_last`). The `in-process` value has no code yet. The planned place is `Build` in `src/ClaudeTeam/LaunchPlan.cs`, with a new field in `LaunchInputs`.
 
+### Requirement: Missing-skill warning
+
+If a file of a team skill (`team-protocol`, `start-teammate`, or `end-teammate`) is in neither `.claude/skills/<skill name>/` under the project root nor `~/.claude/skills/<skill name>/`, the tool SHALL write one warning to standard error.
+The files of a skill are its `SKILL.md` and its `_resources/` files.
+The warning SHALL name each such skill once and `claude-team --install-leader-agent <repo|global|both>`. The tool SHALL then continue the launch.
+
+#### Scenario: One skill missing
+
+- **WHEN** `end-teammate` is in neither location and the other team skills are installed
+- **THEN** standard error shows one warning that names `end-teammate` and `--install-leader-agent`
+- **AND** the launch continues
+
+#### Scenario: Resource file missing
+
+- **WHEN** `start-teammate/SKILL.md` is installed, `start-teammate/_resources/pane.md` is in neither location, and the other files are installed
+- **THEN** standard error shows one warning that names `start-teammate` and `--install-leader-agent`
+- **AND** the warning names no other skill
+- **AND** the launch continues
+
+#### Scenario: Files in different locations
+
+- **WHEN** each `SKILL.md` is only in the repository and each resource file is only in the user profile
+- **THEN** no missing-skill warning is written
+
+#### Scenario: All skills installed
+
+- **WHEN** each file of each team skill is in at least one location
+- **THEN** no missing-skill warning is written
+
+Source: `src/ClaudeTeam/TeamSkills.cs` (`MissingWarning`), `src/ClaudeTeam/LaunchOutput.cs` (`Preflight`), `tests/ClaudeTeam.Tests/TeamSkillsTests.cs` (`Warns_once_and_names_every_missing_skill_in_install_order`, `Names_only_the_missing_skill`, `Warns_and_names_the_skill_when_only_a_resource_file_is_missing`, `No_warning_when_a_resource_file_is_in_the_other_location_than_its_skill_file`, `No_warning_when_each_skill_is_in_at_least_one_location`, `No_warning_when_two_copies_differ`).
+
 ## ADDED Requirements
 
 ### Requirement: In-process mode keeps the multiplexer session
