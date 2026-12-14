@@ -13,8 +13,12 @@ public static class ShippedFiles
     [
         new($"rules/{PeerRule.FileName}", PeerRule.Text),
         new($"agents/{LeaderAgent.FileName}", LeaderAgent.Text),
-        .. TeamSkills.Names.Select(name =>
-            new ShippedFile($"skills/{name}/{TeamSkills.FileName}", TeamSkills.Text(name)))
+        .. TeamSkills.Names.SelectMany(name => (IEnumerable<ShippedFile>)
+        [
+            new ShippedFile($"skills/{name}/{TeamSkills.FileName}", TeamSkills.Text(name)),
+            .. TeamSkills.ResourceFiles(name).Select(file =>
+                new ShippedFile($"skills/{name}/{TeamSkills.ResourceFolder}/{file}", TeamSkills.ResourceText(name, file)))
+        ])
     ];
 }
 

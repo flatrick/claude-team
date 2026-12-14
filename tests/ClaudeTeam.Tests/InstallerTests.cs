@@ -19,7 +19,7 @@ public sealed class InstallerTests : IDisposable
             [
                 $"Wrote {PeerRule.RepoPath(Repo)}",
                 $"Wrote {LeaderAgent.GlobalPath(Home)}",
-                .. TeamSkills.Names.Select(name => $"Wrote {TeamSkills.GlobalPath(Home, name)}"),
+                .. TeamSkills.Names.SelectMany(name => SkillFiles(Home, name, global: true)).Select(path => $"Wrote {path}"),
                 Installer.MemoryReminder,
             ],
             run.Lines);
@@ -68,7 +68,15 @@ public sealed class InstallerTests : IDisposable
     private const string Note =
         "Note: for a name in both places, Claude Code uses the skill in the user profile and the agent in the repository. Keep both copies the same.";
 
-    private static string[] SkillPaths(Func<string, string> path) => TeamSkills.Names.Select(path).ToArray();
+    // The files of one skill in install order: the SKILL.md, then the resource files.
+    private static string[] SkillFiles(string root, string name, bool global)
+        =>
+        [
+            global ? TeamSkills.GlobalPath(root, name) : TeamSkills.RepoPath(root, name),
+            .. TeamSkills.ResourceFiles(name).Select(file => global
+                ? TeamSkills.ResourceGlobalPath(root, name, file)
+                : TeamSkills.ResourceRepoPath(root, name, file))
+        ];
 
     [Fact]
     public void Agent_install_to_repo_writes_the_agent_and_then_the_three_skills()
@@ -78,7 +86,7 @@ public sealed class InstallerTests : IDisposable
         string[] expected =
         [
             $"Wrote {LeaderAgent.RepoPath(Repo)}",
-            .. SkillPaths(name => $"Wrote {TeamSkills.RepoPath(Repo, name)}"),
+            .. TeamSkills.Names.SelectMany(name => SkillFiles(Repo, name, global: false)).Select(path => $"Wrote {path}"),
             Reminder,
         ];
         Assert.Equal(expected, run.Lines);
@@ -95,6 +103,11 @@ public sealed class InstallerTests : IDisposable
         {
             expected.Add($"Wrote {TeamSkills.RepoPath(Repo, name)}");
             expected.Add($"Wrote {TeamSkills.GlobalPath(Home, name)}");
+            foreach (var file in TeamSkills.ResourceFiles(name))
+            {
+                expected.Add($"Wrote {TeamSkills.ResourceRepoPath(Repo, name, file)}");
+                expected.Add($"Wrote {TeamSkills.ResourceGlobalPath(Home, name, file)}");
+            }
         }
         expected.Add(Reminder);
         expected.Add(Note);
@@ -143,7 +156,11 @@ public sealed class InstallerTests : IDisposable
             string[] expected =
             [
                 ".claude/agents/team-leader.md",
-                .. TeamSkills.Names.Select(name => $".claude/skills/{name}/SKILL.md"),
+                .. TeamSkills.Names.SelectMany(name => (string[])
+                [
+                    $".claude/skills/{name}/SKILL.md",
+                    .. TeamSkills.ResourceFiles(name).Select(file => $".claude/skills/{name}/_resources/{file}")
+                ]),
             ];
             Assert.Equal(expected.Order().ToArray(), files);
         }
@@ -173,5 +190,43 @@ public sealed class InstallerTests : IDisposable
         foreach (var name in TeamSkills.Names)
             Assert.Contains(run.Lines, line =>
                 line.Contains(Path.Combine(".claude", "skills", name, "SKILL.md")) && line.Contains("not in a git repository"));
+    }
+
+    [Fact]
+    public void Install_writes_the_four_resource_files_after_their_skill_with_lf_only()
+    {
+        var run = Installer.Run(peerRule: null, leaderAgent: InstallTarget.Repo, repoRoot: Repo, home: Home, force: false, dryRun: false);
+        var lines = run.Lines.ToList();
+        string[] resources =
+        [
+            TeamSkills.ResourceRepoPath(Repo, "start-teammate", "pane.md"),
+            TeamSkills.ResourceRepoPath(Repo, "start-teammate", "in-process.md"),
+            TeamSkills.ResourceRepoPath(Repo, "end-teammate", "pane.md"),
+            TeamSkills.ResourceRepoPath(Repo, "end-teammate", "in-process.md"),
+        ];
+        foreach (var path in resources)
+        {
+            Assert.Contains($"Wrote {path}", lines);
+            Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(path));
+        }
+
+        var startSkill = lines.IndexOf($"Wrote {TeamSkills.RepoPath(Repo, "start-teammate")}");
+        var startResource = lines.IndexOf($"Wrote {resources[0]}");
+        var endSkill = lines.IndexOf($"Wrote {TeamSkills.RepoPath(Repo, "end-teammate")}");
+        Assert.True(startSkill >= 0 && startSkill < startResource && startResource < endSkill);
+        Assert.Equal(TeamSkills.ResourceText("end-teammate", "pane.md"), File.ReadAllText(resources[2]));
+    }
+
+    [Fact]
+    public void An_existing_resource_file_is_kept_without_force()
+    {
+        var path = TeamSkills.ResourceRepoPath(Repo, "start-teammate", "pane.md");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "edited");
+
+        var run = Installer.Run(peerRule: null, leaderAgent: InstallTarget.Repo, repoRoot: Repo, home: Home, force: false, dryRun: false);
+
+        Assert.Contains($"Kept the existing {path}. Use --force to replace it.", run.Lines);
+        Assert.Equal("edited", File.ReadAllText(path));
     }
 }

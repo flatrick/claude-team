@@ -25,6 +25,10 @@
         <EmbeddedResource Include="skills/team-protocol/SKILL.md" LogicalName="skills/team-protocol/SKILL.md"/>
         <EmbeddedResource Include="skills/start-teammate/SKILL.md" LogicalName="skills/start-teammate/SKILL.md"/>
         <EmbeddedResource Include="skills/end-teammate/SKILL.md" LogicalName="skills/end-teammate/SKILL.md"/>
+        <EmbeddedResource Include="skills/start-teammate/_resources/pane.md" LogicalName="skills/start-teammate/_resources/pane.md"/>
+        <EmbeddedResource Include="skills/start-teammate/_resources/in-process.md" LogicalName="skills/start-teammate/_resources/in-process.md"/>
+        <EmbeddedResource Include="skills/end-teammate/_resources/pane.md" LogicalName="skills/end-teammate/_resources/pane.md"/>
+        <EmbeddedResource Include="skills/end-teammate/_resources/in-process.md" LogicalName="skills/end-teammate/_resources/in-process.md"/>
     </ItemGroup>
 
 </Project>

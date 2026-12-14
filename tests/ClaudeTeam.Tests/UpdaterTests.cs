@@ -208,6 +208,49 @@ public sealed class UpdaterTests : IDisposable
                 AllFiles(root).Select(file => Path.GetRelativePath(Path.Combine(root, ".claude"), file).Replace('\\', '/')).Order().ToArray());
     }
 
+    [Fact]
+    public void A_missing_resource_file_is_added()
+    {
+        InstallAll(Repo);
+        var path = PathUnder(Repo, Shipped("skills/end-teammate/_resources/pane.md"));
+        File.Delete(path);
+
+        var run = Updater.Run(InstallTarget.Repo, Repo, Home, dryRun: false);
+
+        Assert.Contains($"Added {path}", run.Lines);
+        Assert.Equal(Shipped("skills/end-teammate/_resources/pane.md").Text, File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void A_changed_resource_file_is_replaced_and_labeled_in_a_dry_run()
+    {
+        InstallAll(Home);
+        var path = PathUnder(Home, Shipped("skills/start-teammate/_resources/in-process.md"));
+        File.WriteAllText(path, "old text\n");
+
+        var dry = Updater.Run(InstallTarget.Global, Repo, Home, dryRun: true);
+        var at = dry.Lines.ToList().IndexOf($"Would replace {path} (edited)");
+        Assert.True(at >= 0);
+        Assert.Equal($"--- {path}", dry.Lines[at + 1]);
+        Assert.Equal("old text\n", File.ReadAllText(path));
+
+        var run = Updater.Run(InstallTarget.Global, Repo, Home, dryRun: false);
+        Assert.Contains($"Replaced {path}", run.Lines);
+    }
+
+    [Fact]
+    public void An_orphan_file_in_the_resource_folder_is_left_unchanged_and_not_named()
+    {
+        InstallAll(Repo);
+        var orphan = Path.Combine(Repo, ".claude", "skills", "start-teammate", "_resources", "old.md");
+        File.WriteAllText(orphan, "kept");
+
+        var run = Updater.Run(InstallTarget.Repo, Repo, Home, dryRun: false);
+
+        Assert.Equal("kept", File.ReadAllText(orphan));
+        Assert.DoesNotContain(run.Lines, line => line.Contains("old.md"));
+    }
+
     // The text that releases v0.1.0 and v0.2.0 shipped. Re-derive: git show v0.2.0:src/ClaudeTeam/team-leader.md
     private static string EarlierLeaderText => """
             ---

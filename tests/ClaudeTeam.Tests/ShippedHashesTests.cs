@@ -21,7 +21,11 @@ public class ShippedHashesTests
                 "agents/team-leader.md",
                 "skills/team-protocol/SKILL.md",
                 "skills/start-teammate/SKILL.md",
+                "skills/start-teammate/_resources/pane.md",
+                "skills/start-teammate/_resources/in-process.md",
                 "skills/end-teammate/SKILL.md",
+                "skills/end-teammate/_resources/pane.md",
+                "skills/end-teammate/_resources/in-process.md",
             ],
             ShippedFiles.All.Select(file => file.PublishedPath).ToArray());
 

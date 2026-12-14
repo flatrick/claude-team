@@ -13,6 +13,24 @@ public static class TeamSkills
     public static string Text(string name)
         => Installer.ReadEmbedded(ResourceName(name));
 
+    public const string ResourceFolder = "_resources";
+
+    // The resource files of a skill, in install order. Each one holds the steps of one teammate mode.
+    public static IReadOnlyList<string> ResourceFiles(string name)
+        => name is "start-teammate" or "end-teammate" ? ["pane.md", "in-process.md"] : [];
+
+    public static string ResourceName(string name, string file)
+        => $"skills/{name}/{ResourceFolder}/{file}";
+
+    public static string ResourceText(string name, string file)
+        => Installer.ReadEmbedded(ResourceName(name, file));
+
+    public static string ResourceRepoPath(string repoRoot, string name, string file)
+        => Path.Combine(repoRoot, ".claude", "skills", name, ResourceFolder, file);
+
+    public static string ResourceGlobalPath(string home, string name, string file)
+        => Path.Combine(home, ".claude", "skills", name, ResourceFolder, file);
+
     public static string RepoPath(string repoRoot, string name)
         => Path.Combine(repoRoot, ".claude", "skills", name, FileName);
 
@@ -23,16 +41,28 @@ public static class TeamSkills
         bool dryRun = false)
         =>
         [
-            .. Names.SelectMany(name => Installer.Install(
-                target,
-                repoRoot,
-                home,
-                subfolder: Path.Combine("skills",
-                    name),
-                fileName: FileName,
-                text: Text(name),
-                force: force,
-                dryRun: dryRun))
+            .. Names.SelectMany(name =>
+            {
+                var skillFolder = Path.Combine("skills", name);
+                return Installer.Install(
+                        target,
+                        repoRoot,
+                        home,
+                        subfolder: skillFolder,
+                        fileName: FileName,
+                        text: Text(name),
+                        force: force,
+                        dryRun: dryRun)
+                    .Concat(ResourceFiles(name).SelectMany(file => Installer.Install(
+                        target,
+                        repoRoot,
+                        home,
+                        subfolder: Path.Combine(skillFolder, ResourceFolder),
+                        fileName: file,
+                        text: ResourceText(name, file),
+                        force: force,
+                        dryRun: dryRun)));
+            })
         ];
 
     // One warning that names each team skill that is in neither location, or null when none is missing.

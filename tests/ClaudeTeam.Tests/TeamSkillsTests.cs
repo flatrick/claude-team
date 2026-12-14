@@ -21,6 +21,35 @@ public sealed class TeamSkillsTests : IDisposable
         Assert.DoesNotContain('\r', text);
     }
 
+    public static TheoryData<string, string> Resources
+    {
+        get
+        {
+            var data = new TheoryData<string, string>();
+            foreach (var skill in new[] { "start-teammate", "end-teammate" })
+                foreach (var file in new[] { "pane.md", "in-process.md" })
+                    data.Add(skill, file);
+            return data;
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(Resources))]
+    public void Embedded_resource_text_has_lf_line_endings_only(string skill, string file)
+    {
+        var text = Installer.ReadEmbedded($"skills/{skill}/_resources/{file}");
+        Assert.NotEmpty(text);
+        Assert.DoesNotContain('\r', text);
+    }
+
+    [Fact]
+    public void Each_team_skill_lists_its_resource_files_in_install_order()
+    {
+        Assert.Empty(TeamSkills.ResourceFiles("team-protocol"));
+        Assert.Equal(["pane.md", "in-process.md"], TeamSkills.ResourceFiles("start-teammate"));
+        Assert.Equal(["pane.md", "in-process.md"], TeamSkills.ResourceFiles("end-teammate"));
+    }
+
     private static void Put(string path, string text = "x")
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
