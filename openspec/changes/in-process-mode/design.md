@@ -115,10 +115,11 @@ Alternative that the operator did not choose: one home for each command, with a 
 
 ### D11. The missing-skill warning covers the resource files
 
-`TeamSkills.MissingWarning` names a skill when its `SKILL.md` or any of its resource files is in neither location. Each file counts as present when it is in the repository or in the user profile, so a skill whose files are split between the two locations gets no warning.
+`TeamSkills.MissingWarning` names a skill when its `SKILL.md` or one of its resource files is in neither location.
+Each file counts as present when it is in the repository or in the user profile. A skill whose files are split between the two locations gets no warning.
 The warning text and the call in `LaunchOutput.Preflight` stay the same. One warning names each affected skill once.
 Reason: a `SKILL.md` that links to a missing resource file is broken, for example after a copy of only the `SKILL.md` or an install by an older version of the tool. The operator chose that the launch warns about this.
-The advice in the warning, `claude-team --install-leader-agent <repo|global|both>`, does not replace an existing file without `--force`. The operator can run `claude-team --update <repo|global|both>` to add a missing file.
+The advice in the warning, `claude-team --install-leader-agent <repo|global|both>`, adds each missing file and keeps each existing file unless the operator adds `--force`. So the advice repairs a missing resource file without a change to an edited file.
 Alternative that the operator did not choose: no change to the warning, with `--update` as the only repair.
 
 ## Windows and non-Windows paths

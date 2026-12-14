@@ -95,7 +95,7 @@ Source: not yet implemented. The planned place is `Build` in `src/ClaudeTeam/Lau
 
 ### Requirement: Project root of the missing-skill warning
 
-The project root of the missing-skill warning SHALL be the same as the project root for team-leader agent detection: the git top-level folder, or the current folder outside git.
+The missing-skill warning SHALL use the project root of the requirement "Team-leader agent detection".
 
 #### Scenario: Project root in a subfolder
 
