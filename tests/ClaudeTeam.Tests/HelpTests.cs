@@ -37,4 +37,17 @@ public class HelpTests
         Assert.Contains("write nothing", section);
         Assert.Contains("claude-team --update <repo|global|both> [--dry-run]", text);
     }
+
+    [Fact]
+    public void Options_section_names_the_in_process_option_and_the_pane_default()
+    {
+        var text = Help.Text("tmux", "x");
+        var options = text[text.IndexOf("Options:", StringComparison.Ordinal)..];
+        var start = options.IndexOf("--in-process", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The options section does not name --in-process.");
+        var section = options[start..options.IndexOf("--install-peer-rule <target>", start, StringComparison.Ordinal)];
+        Assert.Contains("-ip", section);
+        Assert.Contains("inside the leader process", section);
+        Assert.Contains("panes", section);
+    }
 }

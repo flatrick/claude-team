@@ -39,7 +39,7 @@ Run the command in the folder where you want to work: the main checkout or a lin
 claude-team
 ```
 
-The launcher runs `claude --teammate-mode tmux --name <name>` in a multiplexer session with the same name. It adds `--agent team-leader` when a `team-leader` agent exists in `.claude/agents/` or `~/.claude/agents/`. The launcher passes everything after `--` to `claude`.
+The launcher runs `claude --teammate-mode tmux --name <name>` (`--teammate-mode in-process` with `--in-process` or `-ip`) in a multiplexer session with the same name. It adds `--agent team-leader` when a `team-leader` agent exists in `.claude/agents/` or `~/.claude/agents/`. The launcher passes everything after `--` to `claude`.
 
 The default name comes from the origin repository name. In a linked worktree, the default name is `<repo>+<worktree>`. Without an origin, the default name is the folder name of the main checkout. Outside a git repository, the default name is the current folder name. Use `--session <name>` to choose another name. `claude-team --help` shows the rules and the options.
 

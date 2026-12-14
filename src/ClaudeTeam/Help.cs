@@ -8,7 +8,7 @@ public static class Help
                 Starts a Claude team leader in a {backend} session named after the current repository.
 
                 Usage:
-                  claude-team [--session <name>] [--dry-run] [-- <claude arguments>]
+                  claude-team [--session <name>] [--dry-run] [--in-process] [-- <claude arguments>]
                   claude-team --install-peer-rule <repo|global|both> [--force]
                   claude-team --install-leader-agent <repo|global|both> [--force]
                   claude-team --update <repo|global|both> [--dry-run]
@@ -21,6 +21,8 @@ public static class Help
                                                 Whitespace in a default name becomes "_".
                   --dry-run                     Print the session name, the variable, and the commands. Start nothing.
                                                 With an install option, print what would be written and write nothing.
+                  --in-process, -ip             Start teammates inside the leader process. Without it,
+                                                teammates start in panes. Use it only when you start a session.
                   --install-peer-rule <target>  Write {PeerRule.FileName} to .claude/rules/ (repo),
                                                 ~/.claude/rules/ (global), or both. Then exit.
                   --install-leader-agent <target>
