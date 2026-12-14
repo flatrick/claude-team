@@ -30,9 +30,9 @@ Source: `src/ClaudeTeam/LaunchPlan.cs` (`Build`), `src/ClaudeTeam/PeerRule.cs` (
 
 ### Requirement: Missing-skill warning
 
-If a file of a team skill (`team-protocol`, `start-teammate`, or `end-teammate`) is in neither `.claude/skills/<skill name>/` under the project root nor `~/.claude/skills/<skill name>/`, the tool SHALL write one warning to standard error.
-The files of a skill are its `SKILL.md` and its `_resources/` files.
-The warning SHALL name each such skill once and `claude-team --install-leader-agent <repo|global|both>`. The tool SHALL then continue the launch.
+If a team skill file is in neither `.claude/skills/<skill name>/` under the project root nor `~/.claude/skills/<skill name>/`, the tool SHALL write one warning to standard error.
+The team skills are `team-protocol`, `start-teammate`, and `end-teammate`. Each has a `SKILL.md` and `_resources/` files.
+The warning SHALL name each such skill once and `claude-team --install-leader-agent <repo|global|both>`. The launch SHALL then continue.
 
 #### Scenario: One skill missing
 
@@ -92,3 +92,15 @@ The backend, the session creation, the existing-session check, the tmux version 
 - **AND** a Windows launch without whitespace in the forwarded arguments passes the check with `--in-process`
 
 Source: not yet implemented. The planned place is `Build` in `src/ClaudeTeam/LaunchPlan.cs`. The planned tests are in `tests/ClaudeTeam.Tests/LaunchPlanTests.cs`.
+
+### Requirement: Project root of the missing-skill warning
+
+The project root of the missing-skill warning SHALL be the same as the project root for team-leader agent detection: the git top-level folder, or the current folder outside git.
+
+#### Scenario: Project root in a subfolder
+
+- **WHEN** the tool runs in a subfolder of a git repository and a team skill file is missing under the git top-level folder
+- **THEN** the missing-skill warning names that skill
+- **AND** a file under the subfolder does not count as present
+
+Source: `src/ClaudeTeam/Program.cs` (`projectRoot`, `LaunchOutput.Preflight`), `tests/ClaudeTeam.Tests/ProgramProcessTests.cs` (`Missing_skill_warning_looks_under_the_git_top_level_folder_from_a_subfolder`). The test covers behavior that existed before this change, so it passed on the first run.
