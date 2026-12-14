@@ -31,7 +31,9 @@ The operator decided each item below.
 5. **The `_resources/` files are embedded resources.** The launcher installs and updates them like `SKILL.md`.
    Each has entries in `shipped-hashes.txt`, and the repository-copy identity test covers each.
    Reason: a skill that links to a file that the installer does not write would be broken at every user.
-6. **The change gives no diagnosis or fix of psmux.**
+6. **The launcher warning for missing team-skill files covers each `_resources/` file.** The warning names a skill when its `SKILL.md` or one of its resource files is in neither location.
+   Reason: a `SKILL.md` that links to a missing resource file is broken, and the warning is the only notice at launch.
+7. **The change gives no diagnosis or fix of psmux.**
    Reason: psmux is not part of this repository.
 
 Decisions that the operator answered for the open questions of this change are in the design (D6, D7, D8).
@@ -42,7 +44,6 @@ Decisions that the operator answered for the open questions of this change are i
 - A change to the default mode. Panes stay the default on every platform.
 - Crash isolation and one terminal for each teammate in in-process mode.
 - A change to the `--agent`, `--name`, or `--append-system-prompt` parts of the `claude` command line.
-- A check by the launcher that the installed skills include the `_resources/` files. The missing-skill warning keeps checking `SKILL.md` only.
 - A change to the shipped `team-protocol` skill, except where design D6 says so.
 - Text for the repository-local extension skills (`start-teammate-local`, `end-teammate-local`).
 
@@ -55,14 +56,14 @@ None.
 ### Modified Capabilities
 
 - `launcher/command-line` (`openspec/specs/launcher/command-line/spec.md`): adds the option `--in-process` and its alias `-ip`, its combination rules, and its help text.
-- `launcher/session/start` (`openspec/specs/launcher/session/start/spec.md`): the teammate mode in the `claude` command line depends on the option. The session stays a multiplexer session in both modes.
+- `launcher/session/start` (`openspec/specs/launcher/session/start/spec.md`): the teammate mode in the `claude` command line depends on the option. The session stays a multiplexer session in both modes. The missing-skill warning covers each resource file.
 - `launcher/starter-files/content` (`openspec/specs/launcher/starter-files/content/spec.md`): the team skills select the steps by `backendType` and link to resource files. The pane steps and the in-process steps are specified.
 - `launcher/starter-files/install` (`openspec/specs/launcher/starter-files/install/spec.md`): the installer, the updater, the hash list, and the repository-copy test cover the resource files.
 
 ## Impact
 
 - `src/ClaudeTeam/Options.cs`, `src/ClaudeTeam/LaunchPlan.cs`, `src/ClaudeTeam/Program.cs`, `src/ClaudeTeam/Help.cs`.
-- `src/ClaudeTeam/TeamSkills.cs`, `src/ClaudeTeam/ShippedFiles.cs`, `src/ClaudeTeam/ClaudeTeam.csproj`, `src/ClaudeTeam/shipped-hashes.txt`.
+- `src/ClaudeTeam/TeamSkills.cs` (also the missing-skill warning), `src/ClaudeTeam/ShippedFiles.cs`, `src/ClaudeTeam/ClaudeTeam.csproj`, `src/ClaudeTeam/shipped-hashes.txt`.
 - The shipped skills `src/ClaudeTeam/skills/start-teammate/SKILL.md` and `src/ClaudeTeam/skills/end-teammate/SKILL.md`, and new files in `_resources/` next to each.
 - The repository copies of these files in `.claude/skills/`.
 - `README.md` (the sentence about `--teammate-mode tmux`).
