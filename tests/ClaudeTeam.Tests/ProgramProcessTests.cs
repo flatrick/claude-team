@@ -81,6 +81,41 @@ public sealed class ProgramProcessTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root.FullName, "home")));
     }
 
+    private string RunInFolder(string folder, params string[] args)
+    {
+        var home = Directory.CreateDirectory(Path.Combine(_root.FullName, "home")).FullName;
+        var info = new ProcessStartInfo("dotnet") { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true };
+        info.ArgumentList.Add(typeof(Options).Assembly.Location);
+        foreach (var arg in args)
+            info.ArgumentList.Add(arg);
+        info.Environment["HOME"] = home;
+        info.Environment["USERPROFILE"] = home;
+        info.Environment.Remove("TMUX");
+        RemoveRepositoryVariables(info);
+        using var process = Process.Start(info)!;
+        var output = process.StandardOutput.ReadToEnd();
+        var error = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        return output + error;
+    }
+
+    // This test covers existing behavior (the project root is the git top-level folder), so it passed before
+    // the resource files joined the warning. It guards the project root for the missing-skill warning.
+    [Fact]
+    public void Missing_skill_warning_looks_under_the_git_top_level_folder_from_a_subfolder()
+    {
+        var work = InitWorkRepository();
+        var sub = Directory.CreateDirectory(Path.Combine(work, "src", "deep")).FullName;
+        RunInFolder(work, "--install-leader-agent", "repo");
+
+        var installed = RunInFolder(sub, "--dry-run");
+        Assert.DoesNotContain("the team skills", installed);
+
+        File.Delete(Path.Combine(work, ".claude", "skills", "end-teammate", "_resources", "pane.md"));
+        var missing = RunInFolder(sub, "--dry-run");
+        Assert.Contains("the team skills end-teammate are not in", missing);
+    }
+
     // Writes a fake tmux that logs each call, prints versionText for -V, and exits 1 for has-session.
     private (int ExitCode, string Error, string[] Calls) RunWithFakeTmux(string versionOutput, int versionExit, params string[] args)
     {
