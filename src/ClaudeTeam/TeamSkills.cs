@@ -65,11 +65,16 @@ public static class TeamSkills
             })
         ];
 
-    // One warning that names each team skill that is in neither location, or null when none is missing.
+    // One warning that names each team skill with a file (the SKILL.md or a resource file) that is in neither
+    // location, or null when none is missing.
     public static string? MissingWarning(string projectRoot, string home)
     {
         var missing = Names
-            .Where(name => !File.Exists(RepoPath(projectRoot, name)) && !File.Exists(GlobalPath(home, name))).ToList();
+            .Where(name => !File.Exists(RepoPath(projectRoot, name)) && !File.Exists(GlobalPath(home, name))
+                           || ResourceFiles(name).Any(file =>
+                               !File.Exists(ResourceRepoPath(projectRoot, name, file))
+                               && !File.Exists(ResourceGlobalPath(home, name, file))))
+            .ToList();
 
         return missing.Count == 0
             ? null
