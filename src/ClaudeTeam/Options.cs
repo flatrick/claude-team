@@ -16,13 +16,14 @@ public sealed record Options(
     InstallTarget? InstallPeerRule,
     InstallTarget? InstallLeaderAgent,
     bool Force,
-    InstallTarget? Update = null)
+    InstallTarget? Update = null,
+    bool InProcess = false)
 {
     public static ParseResult Parse(string[] args)
     {
         string? session = null;
         InstallTarget? install = null, installAgent = null, update = null;
-        bool dryRun = false, help = false, version = false, force = false;
+        bool dryRun = false, help = false, version = false, force = false, inProcess = false;
         string[] forwarded = [];
 
         for (var i = 0; i < args.Length; i++)
@@ -63,6 +64,9 @@ public sealed record Options(
                 case "--force":
                     force = true;
                     break;
+                case "--in-process" or "-ip":
+                    inProcess = true;
+                    break;
                 case "--dry-run":
                     dryRun = true;
                     break;
@@ -82,8 +86,12 @@ public sealed record Options(
         if (force && install is null && installAgent is null)
             return ParseResult.Fail("Use --force only with --install-peer-rule or --install-leader-agent.");
 
+        if (inProcess && !help && !version && (install is not null || installAgent is not null || update is not null))
+            return ParseResult.Fail("Use --in-process only when you start a session.");
+
         return new ParseResult(
-            new Options(session, dryRun, help, version, forwarded, install, installAgent, force, update), null);
+            new Options(session, dryRun, help, version, forwarded, install, installAgent, force, update, inProcess),
+            null);
     }
 
     private static bool TryParseInstallTarget(string value, out InstallTarget target)

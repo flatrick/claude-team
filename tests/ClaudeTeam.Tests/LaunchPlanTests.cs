@@ -4,9 +4,10 @@ namespace ClaudeTeam.Tests;
 
 public class LaunchPlanTests
 {
-    private static LaunchInputs Inputs(bool windows = false, bool insidePane = false, bool hasAgent = true, string[]? forwarded = null)
+    private static LaunchInputs Inputs(bool windows = false, bool insidePane = false, bool hasAgent = true, string[]? forwarded = null,
+        bool inProcess = false)
         => new(Session: "claude-team", WorkingDirectory: "/src/claude team", IsWindows: windows,
-            InsidePane: insidePane, HasTeamLeaderAgent: hasAgent, Forwarded: forwarded ?? []);
+            InsidePane: insidePane, HasTeamLeaderAgent: hasAgent, Forwarded: forwarded ?? [], InProcess: inProcess);
 
     [Fact]
     public void Outside_a_pane_on_linux_starts_an_attached_tmux_session_with_the_variable()
@@ -81,5 +82,65 @@ public class LaunchPlanTests
         Assert.NotNull(error);
         Assert.Contains("x\ty", error);
         Assert.DoesNotContain("p q", error);
+    }
+
+    [Fact]
+    public void In_process_writes_the_in_process_mode_after_teammate_mode()
+    {
+        var arguments = Assert.Single(LaunchPlan.Build(Inputs(inProcess: true)).Commands).Arguments;
+        Assert.Equal(
+            ["claude", "--agent", "team-leader", "--teammate-mode", "in-process", "--name", "claude-team",
+             "--append-system-prompt", "claude-team-leader"],
+            arguments.SkipWhile(argument => argument != "claude"));
+    }
+
+    [Fact]
+    public void In_process_on_linux_outside_a_pane_runs_one_tmux_command_with_only_the_mode_changed()
+    {
+        var normal = Assert.Single(LaunchPlan.Build(Inputs()).Commands);
+        var inProcess = Assert.Single(LaunchPlan.Build(Inputs(inProcess: true)).Commands);
+        Assert.Equal("tmux", inProcess.File);
+        Assert.Equal(
+            ["new-session", "-s", "claude-team", "-c", "/src/claude team", "-e", "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1"],
+            inProcess.Arguments.Take(7));
+        Assert.Equal(
+            normal.Arguments.Select(argument => argument == "tmux" ? "in-process" : argument),
+            inProcess.Arguments);
+    }
+
+    [Fact]
+    public void In_process_inside_a_pane_still_creates_a_detached_session_and_switches()
+    {
+        var plan = LaunchPlan.Build(Inputs(insidePane: true, inProcess: true));
+        Assert.Equal(2, plan.Commands.Count);
+        Assert.Contains("-d", plan.Commands[0].Arguments);
+        Assert.Equal(["switch-client", "-t", "=claude-team"], plan.Commands[1].Arguments);
+    }
+
+    [Fact]
+    public void In_process_on_windows_uses_psmux_without_a_working_directory()
+    {
+        var plan = LaunchPlan.Build(Inputs(windows: true, inProcess: true));
+        var command = Assert.Single(plan.Commands);
+        Assert.Equal("psmux", command.File);
+        Assert.DoesNotContain("-c", command.Arguments);
+        Assert.Contains("in-process", command.Arguments);
+    }
+
+    [Fact]
+    public void In_process_on_windows_still_rejects_a_forwarded_argument_with_whitespace()
+    {
+        var error = LaunchPlan.Validate(Inputs(windows: true, inProcess: true, forwarded: ["--append-system-prompt", "a b"]));
+        Assert.NotNull(error);
+        Assert.Contains("a b", error);
+        Assert.Null(LaunchPlan.Validate(Inputs(windows: true, inProcess: true, forwarded: ["--model", "opus"])));
+    }
+
+    [Fact]
+    public void In_process_keeps_the_forwarded_arguments_last_and_unchanged()
+    {
+        var arguments = Assert.Single(
+            LaunchPlan.Build(Inputs(inProcess: true, forwarded: ["--teammate-mode", "tmux"])).Commands).Arguments;
+        Assert.Equal(["--teammate-mode", "tmux"], arguments.TakeLast(2));
     }
 }

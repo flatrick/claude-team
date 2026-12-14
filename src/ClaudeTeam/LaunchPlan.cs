@@ -6,7 +6,8 @@ public sealed record LaunchInputs(
     bool IsWindows,
     bool InsidePane,
     bool HasTeamLeaderAgent,
-    string[] Forwarded);
+    string[] Forwarded,
+    bool InProcess = false);
 
 public sealed record Command(string File, IReadOnlyList<string> Arguments);
 
@@ -40,7 +41,7 @@ public sealed record LaunchPlan(string Backend, IReadOnlyList<Command> Commands)
             claude.AddRange(["--agent", "team-leader"]);
 
         claude.AddRange([
-            "--teammate-mode", "tmux", "--name", inputs.Session,
+            "--teammate-mode", inputs.InProcess ? "in-process" : "tmux", "--name", inputs.Session,
             "--append-system-prompt", PeerRule.Marker, .. inputs.Forwarded
         ]);
 

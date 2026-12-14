@@ -68,7 +68,8 @@ var inputs = new LaunchInputs(
     IsWindows: isWindows,
     InsidePane: insidePane,
     HasTeamLeaderAgent: preflight.HasAgent,
-    Forwarded: options.Forwarded);
+    Forwarded: options.Forwarded,
+    InProcess: options.InProcess);
 if (LaunchPlan.Validate(inputs) is { } inputError)
 {
     Console.Error.WriteLine(inputError);

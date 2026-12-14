@@ -199,4 +199,54 @@ public class OptionsTests
         Assert.Null(result.Options);
         Assert.Equal("Use --force only with --install-peer-rule or --install-leader-agent.", result.Error);
     }
+
+    [Fact]
+    public void In_process_is_off_by_default() => Assert.False(Options.Parse([]).Options!.InProcess);
+
+    [Theory]
+    [InlineData("--in-process")]
+    [InlineData("-ip")]
+    public void Parses_in_process_in_both_forms(string flag) => Assert.True(Options.Parse([flag]).Options!.InProcess);
+
+    [Fact]
+    public void Both_in_process_forms_together_parse()
+        => Assert.True(Options.Parse(["--in-process", "-ip"]).Options!.InProcess);
+
+    [Fact]
+    public void In_process_after_the_separator_is_forwarded_unchanged()
+    {
+        var options = Options.Parse(["--", "-ip"]).Options!;
+        Assert.False(options.InProcess);
+        Assert.Equal(["-ip"], options.Forwarded);
+    }
+
+    [Fact]
+    public void In_process_with_session_and_dry_run_sets_all_three()
+    {
+        var options = Options.Parse(["--in-process", "--session", "demo", "--dry-run"]).Options!;
+        Assert.True(options.InProcess);
+        Assert.Equal("demo", options.Session);
+        Assert.True(options.DryRun);
+    }
+
+    [Theory]
+    [InlineData("--in-process", "--install-leader-agent", "repo")]
+    [InlineData("--install-peer-rule", "repo", "-ip")]
+    [InlineData("-ip", "--update", "global")]
+    [InlineData("--update", "repo", "--in-process", "--dry-run")]
+    public void In_process_with_an_install_or_update_option_fails(params string[] args)
+    {
+        var result = Options.Parse(args);
+        Assert.Null(result.Options);
+        Assert.Equal("Use --in-process only when you start a session.", result.Error);
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("--version")]
+    public void In_process_with_help_or_version_parses(string other)
+    {
+        var options = Options.Parse(["--in-process", other]).Options!;
+        Assert.True(options.InProcess);
+    }
 }
