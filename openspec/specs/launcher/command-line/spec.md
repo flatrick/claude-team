@@ -9,18 +9,19 @@ It is a shared spec for the launcher area. Every run of `claude-team` parses its
 
 ### Requirement: Accepted options
 
-The tool SHALL accept only these options: `--session <name>`, `--dry-run`, `-h`, `--help`, `--version`, `--install-peer-rule <target>`, `--install-leader-agent <target>`, `--update <target>`, `--force`, and `--`.
-Source: `src/ClaudeTeam/Options.cs` (`Parse`), `tests/ClaudeTeam.Tests/OptionsTests.cs` (`Parses_every_option_and_forwards_the_rest`, `Parses_update_in_any_letter_case`, `Update_is_null_by_default`).
+The tool SHALL accept only these options: `--session <name>`, `--dry-run`, `--in-process`, `-ip`, `-h`, `--help`, `--version`, `--install-peer-rule <target>`, `--install-leader-agent <target>`, `--update <target>`, `--force`, and `--`.
 
 #### Scenario: No arguments
 
 - **WHEN** the tool runs with no arguments
-- **THEN** no session override, dry run, help, version, install target, update target, force, or forwarded argument is set
+- **THEN** no session override, dry run, in-process mode, help, version, install target, update target, force, or forwarded argument is set
 
 #### Scenario: Unknown option
 
 - **WHEN** an argument before `--` is not an accepted option, for example `--unknown`
 - **THEN** parsing fails with the message `Unknown option '--unknown'. Put Claude arguments after --.`
+
+Source: `src/ClaudeTeam/Options.cs` (`Parse`), `tests/ClaudeTeam.Tests/OptionsTests.cs` (`Parses_every_option_and_forwards_the_rest`, `Parses_update_in_any_letter_case`, `Update_is_null_by_default`, `Parses_in_process_in_both_forms`, `In_process_is_off_by_default`).
 
 ### Requirement: Parse errors exit with code 2
 
@@ -99,7 +100,7 @@ Source: `src/ClaudeTeam/Options.cs` (`TryParseInstallTarget`), `tests/ClaudeTeam
 ### Requirement: Force requires an install option
 
 The tool SHALL reject `--force` unless `--install-peer-rule` or `--install-leader-agent` is also given.
-Source: `src/ClaudeTeam/Options.cs` (`Parse`, the `force` check, lines 77-78).
+Source: `src/ClaudeTeam/Options.cs` (`Parse`, the `force` check).
 
 #### Scenario: Force alone
 
@@ -230,3 +231,75 @@ Source: `src/ClaudeTeam/Help.cs` (`Text`), `tests/ClaudeTeam.Tests/HelpTests.cs`
 
 - **WHEN** the tool runs with `--help`
 - **THEN** the options section names `--update` and `--dry-run`
+
+### Requirement: In-process option
+
+The tool SHALL accept `--in-process` and its alias `-ip` as the same option, and the option SHALL take no value.
+The option selects the teammate mode `in-process` for the Claude team leader that the tool starts. The tool SHALL NOT change any other behavior of a launch because of this option.
+The reason for the option: when the pane start of teammates breaks, the operator relaunches with one flag. The mode is explicit, so the shipped skills can rely on it.
+
+#### Scenario: Long form
+
+- **WHEN** the tool runs with `--in-process`
+- **THEN** in-process mode is set
+
+#### Scenario: Short form
+
+- **WHEN** the tool runs with `-ip`
+- **THEN** in-process mode is set, as for `--in-process`
+
+#### Scenario: Both forms together
+
+- **WHEN** the tool runs with `--in-process -ip`
+- **THEN** in-process mode is set and parsing succeeds
+
+#### Scenario: Option after the separator
+
+- **WHEN** the tool runs with `-- -ip`
+- **THEN** in-process mode is not set
+- **AND** `-ip` is forwarded to `claude` unchanged
+
+#### Scenario: With session and dry run
+
+- **WHEN** the tool runs with `--in-process --session demo --dry-run`
+- **THEN** in-process mode, the session `demo`, and the dry run are all set
+- **AND** the option does not change the session name
+
+Source: `src/ClaudeTeam/Options.cs` (`Parse`), `src/ClaudeTeam/Program.cs` (`options.InProcess`), `tests/ClaudeTeam.Tests/OptionsTests.cs` (`Parses_in_process_in_both_forms`, `Both_in_process_forms_together_parse`, `In_process_after_the_separator_is_forwarded_unchanged`, `In_process_with_session_and_dry_run_sets_all_three`), `tests/ClaudeTeam.Tests/ProgramProcessTests.cs` (`Dry_run_passes_the_teammate_mode_of_the_option`).
+
+### Requirement: In-process option needs a session start
+
+The tool SHALL reject `--in-process` and `-ip` when `--install-peer-rule`, `--install-leader-agent`, or `--update` is also given.
+The tool SHALL accept the option with `-h`, `--help`, and `--version`, and help or version SHALL then win as for any other launch option.
+The reason: these options start no session, so the mode has no effect. A rejection tells the operator that the flag did nothing. This follows the rule for `--force`.
+
+#### Scenario: In-process with an install option
+
+- **WHEN** the tool runs with `--in-process --install-leader-agent repo`
+- **THEN** parsing fails with the message `Use --in-process only when you start a session.`
+- **AND** the exit code is 2
+
+#### Scenario: Short form with update
+
+- **WHEN** the tool runs with `-ip --update global`
+- **THEN** parsing fails with the message `Use --in-process only when you start a session.`
+
+#### Scenario: In-process with help
+
+- **WHEN** the tool runs with `--in-process --help`
+- **THEN** the help text is printed
+- **AND** the exit code is 0
+
+Source: `src/ClaudeTeam/Options.cs` (`Parse`), `tests/ClaudeTeam.Tests/OptionsTests.cs` (`In_process_with_an_install_or_update_option_fails`, `In_process_with_help_or_version_parses`).
+
+### Requirement: Help names the in-process option
+
+The help text SHALL list `--in-process` with its alias `-ip` in the options section. It SHALL say that the option starts teammates inside the leader process, and that without it teammates start in panes.
+
+#### Scenario: Help lists the option
+
+- **WHEN** the tool runs with `--help`
+- **THEN** the options section names `--in-process` and `-ip`
+- **AND** it says that teammates start in panes without the option
+
+Source: `src/ClaudeTeam/Help.cs` (`Text`), `tests/ClaudeTeam.Tests/HelpTests.cs` (`Options_section_names_the_in_process_option_and_the_pane_default`).

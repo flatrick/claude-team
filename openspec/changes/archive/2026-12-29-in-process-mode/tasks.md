@@ -46,7 +46,7 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 6.3 Run the `openspec-verify-change` skill and write its findings to the ledger.
   Section 9 holds the test gaps from this verification.
 - [x] 6.4 In the report, say that tasks 5.1 to 5.3 are done or open.
-- [ ] 6.5 At archive time, find each source line in the synced specs that says "not yet implemented" or "no code yet". Replace each such statement with the source file and the test names.
+- [x] 6.5 At archive time, find each source line in the synced specs that says "not yet implemented" or "no code yet". Replace each such statement with the source file and the test names.
   Also update the Purpose of two main specs, because a delta spec does not change a Purpose.
   The Purpose of `launcher/starter-files/content` must name the resource files of the team skills.
   The Purpose of `launcher/starter-files/install` must not say "two starter files".
