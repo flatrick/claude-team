@@ -60,4 +60,4 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 8.2 In `src/ClaudeTeam/skills/`, remove each `(not tested on Windows)` text from the `SKILL.md` and `_resources/pane.md` of `start-teammate` and `end-teammate`. Change no command.
 - [x] 8.3 Add the hash of each changed file to `src/ClaudeTeam/shipped-hashes.txt`. Keep the earlier lines, so that `--update` recognizes an earlier shipped text.
 - [x] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
-- [ ] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
+- [x] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
