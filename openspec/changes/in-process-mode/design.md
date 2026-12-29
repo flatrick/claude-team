@@ -18,7 +18,30 @@ Observations behind this design:
   NOT RE-DERIVED (second-hand — a probe agent of the team made these observations, not the author of this design). The probe steps are in task 1.1, which repeats them.
 - The documentation of Claude Code at `https://code.claude.com/docs/en/agent-teams.md` says: the mode `auto` gives split panes inside tmux or iTerm2. An in-process teammate takes its model and effort from its agent definition. The `skills` frontmatter does not apply to teammates, and `mcpServers` applies only to pane teammates.
   NOT RE-DERIVED (second-hand — a documentation lookup agent read the page, not the author of this design).
-- Windows behavior of in-process mode is not measured. NOT RE-DERIVED (no Windows host was available to the author). Task 5.1 is an operator step.
+- On Windows 11, two runs used Claude Code 2.1.358 and psmux 3.4.0 (build 5fb99668). The `.claude/settings.json` of the repository had `"teammateMode": "tmux"` in both runs.
+  - With `-ip`, the teammate had `backendType: "in-process"` and got no pane.
+    Its inbox file did not exist before the first message of the leader, and it was `[]` after the teammate read the message.
+    `ListAgents` listed the teammate, and the wait step confirmed the shutdown.
+  - Without `-ip`, the teammate had `backendType: "tmux"` and got one new pane.
+  - NOT RE-DERIVED (second-hand — two test leaders of the team observed this, not the author of this design). The steps are in "Windows re-derivation" below.
+- With psmux 3.4.0 build 20aa1d7 (the scoop package), a leader with `--teammate-mode tmux` started its teammate in-process, with no message.
+  That the build is the cause is inferred. No test isolated the cause.
+  To re-derive, do the run without `-ip` with the directory of that build first on `PATH`.
+  NOT RE-DERIVED (second-hand — the team lead observed this, not the author of this design).
+
+Windows re-derivation:
+
+1. Use a Windows host with psmux, and a checkout of this change whose `.claude/settings.json` has `"teammateMode": "tmux"`.
+2. Install the tool from the checkout: `dotnet run --file scripts/install-tool.cs -- install`. This step writes outside the repository and needs approval.
+3. Use a terminal that is not in a psmux pane, because inside a pane the launcher switches your client.
+4. Start the leader with `claude-team -ip`. In the second run, use `claude-team` without `-ip`. If the session name exists, add `--session <name>`.
+5. In the leader, record the versions: `claude --version`, `psmux -V`, and `(Get-Command psmux -All).Source`.
+6. Record the pane list: `psmux list-panes -a -F '#{session_name} #{pane_id} #{pane_title}'`.
+7. Ask the leader to start one teammate with the `start-teammate` skill, which reads `backendType`.
+8. Record the pane list again.
+9. Read `~/.claude/teams/<team>/inboxes/<name>.json` before and after the first message of the leader to the teammate.
+10. In the run without `-ip`, capture the pane of the teammate: `psmux capture-pane -p -t <pane id>`.
+11. Ask the leader to end the teammate with the `end-teammate` skill.
 
 ## Decisions
 
@@ -125,8 +148,10 @@ Alternative that the operator did not choose: no change to the warning, with `--
 ## Windows and non-Windows paths
 
 - Launch: the option changes one argument on every platform. The Windows rules for `psmux` (no `-c`, whitespace check for forwarded arguments) apply in both modes.
-- Skills: each command has a bash form and a PowerShell form. The PowerShell forms carry `not tested on Windows`.
-- In-process mode on Windows is not measured. Task 5.1 is an operator step on a Windows host with psmux.
+- Skills: each command has a bash form and a PowerShell form, and each `tmux` command has a psmux form.
+  The runs in "Context" confirmed each PowerShell form and each psmux form in the two skills, so these forms carry no `not tested on Windows` label.
+  No run saw the PowerShell wait step return `False`.
+- In-process mode on Windows: the run with `-ip` in "Context" gave the same `backendType` and inbox behavior as the Linux probe.
 
 ## Writes outside the repository
 
@@ -138,5 +163,6 @@ Alternative that the operator did not choose: no change to the warning, with `--
 
 - A leader can skip the read of the selected resource file. The `SKILL.md` names the file in the step that selects it, and the checks in the file are the only source of the mode-specific steps. A leader that skips the read has no check to run, so it cannot pass a start by accident.
 - A pane start with a wrong `backendType` read fails the check and stops the start. This is the safe direction.
-- The flag can fail to override a `teammateMode` in a settings file. The probe did not run a control without the flag. Task 5.2 checks this.
+- A leader without `-ip` can get an in-process teammate, as "Context" records for one psmux build.
+  The skills then select the in-process steps from `backendType`, so the start passes and the skills do not report the difference (D6).
 - The `shutdown_approved` answer of an in-process teammate differs from the string `shutdown_response` of a pane teammate. The wait step is the same in both modes, so the verdict does not depend on the answer.

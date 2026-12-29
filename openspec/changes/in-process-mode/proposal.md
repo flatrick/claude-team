@@ -46,6 +46,11 @@ Decisions that the operator answered for the open questions of this change are i
 - A change to the `--agent`, `--name`, or `--append-system-prompt` parts of the `claude` command line.
 - A change to the shipped `team-protocol` skill, except where design D6 says so.
 - Text for the repository-local extension skills (`start-teammate-local`, `end-teammate-local`).
+- A fix for the pane ID in the pane checks. The pane checks compare only the pane ID, and a pane ID is not unique across psmux sessions.
+  The operator decided that a later change of its own handles this problem.
+  Reason: this change adds in-process mode, it moves the pane checks without a change, and the checks worked in the Windows run.
+  To re-derive the duplicate ID, run `psmux list-panes -a -F '#{session_name} #{pane_id}'` while two psmux sessions exist.
+  NOT RE-DERIVED (second-hand — the test leaders of the Windows check observed the duplicate ID, not the author of this proposal).
 
 ## Capabilities
 
@@ -57,7 +62,7 @@ None.
 
 - `launcher/command-line` (`openspec/specs/launcher/command-line/spec.md`): adds the option `--in-process` and its alias `-ip`, its combination rules, and its help text.
 - `launcher/session/start` (`openspec/specs/launcher/session/start/spec.md`): the teammate mode in the `claude` command line depends on the option. The session stays a multiplexer session in both modes. The missing-skill warning covers each resource file.
-- `launcher/starter-files/content` (`openspec/specs/launcher/starter-files/content/spec.md`): the team skills select the steps by `backendType` and link to resource files. The pane steps and the in-process steps are specified.
+- `launcher/starter-files/content` (`openspec/specs/launcher/starter-files/content/spec.md`): the team skills select the steps by `backendType` and link to resource files. The pane steps and the in-process steps are specified. A psmux or PowerShell form that a run on Windows confirmed carries no `not tested on Windows` label.
 - `launcher/starter-files/install` (`openspec/specs/launcher/starter-files/install/spec.md`): the installer, the updater, the hash list, and the repository-copy test cover the resource files.
 
 ## Impact

@@ -3,25 +3,41 @@
 ### Requirement: psmux and PowerShell forms
 
 The shipped `start-teammate` and `end-teammate` skills SHALL give a psmux form next to each `tmux` command, and a PowerShell form next to each command that needs bash or `printenv`.
-Each psmux form and each PowerShell form SHALL carry the words `not tested on Windows` until a run on Windows confirms it.
+A form that no run on Windows confirmed SHALL carry the words `not tested on Windows`. A confirmed form SHALL NOT carry them.
+The scenarios name the confirmed forms.
 The `tmux` commands are in the pane resource files. The commands that both modes use stay in the `SKILL.md`.
+
+#### Scenario: Variable check
+
+- **WHEN** the embedded `start-teammate` skill gives `printenv CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`
+- **THEN** the same step gives the PowerShell form without the words `not tested on Windows`
 
 #### Scenario: Pane check
 
-- **WHEN** the embedded pane resource of `start-teammate` gives `tmux list-panes -a -F '#{pane_id} #{pane_title}'`
-- **THEN** the same step gives the psmux form with the words `not tested on Windows`
+- **WHEN** an embedded pane resource gives `tmux list-panes -a -F '#{pane_id} #{pane_title}'`
+- **THEN** the same step gives the psmux form without the words `not tested on Windows`
+
+#### Scenario: Pane capture
+
+- **WHEN** the embedded pane resource of `start-teammate` gives `tmux capture-pane -p -t <pane id>`
+- **THEN** the same step gives the psmux form without the words `not tested on Windows`
 
 #### Scenario: Wait loop
 
 - **WHEN** the embedded `end-teammate` skill gives the bash wait loop
-- **THEN** the same step gives a PowerShell form
+- **THEN** the same step gives a PowerShell form without the words `not tested on Windows`
 
 #### Scenario: Backend type read
 
 - **WHEN** a shipped skill gives a bash command that reads the `backendType` of a member entry
-- **THEN** the same step gives a PowerShell form with the words `not tested on Windows`
+- **THEN** the same step gives a PowerShell form without the words `not tested on Windows`
 
-Source: `src/ClaudeTeam/skills/start-teammate/SKILL.md`, `src/ClaudeTeam/skills/end-teammate/SKILL.md`, `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`Start_skill_gives_psmux_and_powershell_forms`, `End_skill_gives_psmux_and_powershell_forms`). The pane resource files and the `backendType` read have no code yet. The planned places are `src/ClaudeTeam/skills/<skill name>/_resources/pane.md` and the two `SKILL.md` files, with updated tests in `ShippedContentTests.cs`.
+#### Scenario: Form with no run on Windows
+
+- **WHEN** a shipped skill gives a psmux form or a PowerShell form that no run on Windows confirmed
+- **THEN** that form carries the words `not tested on Windows`
+
+Source: `src/ClaudeTeam/skills/start-teammate/SKILL.md`, `src/ClaudeTeam/skills/end-teammate/SKILL.md`, `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`Start_skill_gives_psmux_and_powershell_forms`, `End_skill_gives_psmux_and_powershell_forms`). The pane resource files and the `backendType` read have no code yet. The planned places are `src/ClaudeTeam/skills/<skill name>/_resources/pane.md` and the two `SKILL.md` files, with updated tests in `ShippedContentTests.cs`. The removal of the words from the confirmed forms is not yet implemented.
 
 ### Requirement: No repository conventions in shipped text
 
@@ -38,6 +54,30 @@ The shipped team files, the resource files of the team skills included, SHALL NO
 - **THEN** it contains none of the listed strings
 
 Source: `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`Shipped_text_has_no_repository_conventions`, one case for the agent and for each skill). The case for each resource file has no code yet. The planned place is the same test class.
+
+### Requirement: Shutdown check reads member names only
+
+The wait step of the shipped `end-teammate` skill SHALL read the `members` list of the team config. It SHALL compare the teammate name only with the `name` field of each entry in that list.
+It SHALL NOT search the whole config text, and SHALL NOT use `jq`.
+The bash form SHALL run `python3 -I -c` with the standard `json` module inside a `timeout 40` wait loop. The PowerShell form SHALL use `ConvertFrom-Json`.
+
+#### Scenario: Name in the prompt of a different member
+
+- **WHEN** the teammate has no member entry, and the `prompt` field of a different member contains its name
+- **THEN** the shipped bash check reports that the name is gone
+
+#### Scenario: Name of a member entry
+
+- **WHEN** a member entry has the teammate name until the time limit ends
+- **THEN** the shipped bash check ends with the exit code of the `timeout` command, which is 124
+
+#### Scenario: Shipped wait step
+
+- **WHEN** the embedded `end-teammate` skill is read
+- **THEN** its wait step has a `python3 -I -c` form and a `ConvertFrom-Json` form without the words `not tested on Windows`
+- **AND** the skill contains no `grep` command and no `jq` command
+
+Source: `src/ClaudeTeam/skills/end-teammate/SKILL.md`, `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`End_skill_wait_step_reads_member_names_only`). The removal of the words from the PowerShell form is not yet implemented.
 
 ## ADDED Requirements
 
