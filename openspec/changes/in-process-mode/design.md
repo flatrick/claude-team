@@ -128,7 +128,8 @@ Each resource file is an `EmbeddedResource` in `src/ClaudeTeam/ClaudeTeam.csproj
 `ShippedFiles.All` gets one entry for each resource file, so the updater, the hash test, and the repository-copy test cover them without new code paths.
 `shipped-hashes.txt` gets a line for each resource file (`skills/<skill name>/_resources/<file> <sha256>`).
 The repository copies in `.claude/skills/<skill name>/_resources/` are identical to the embedded sources.
-Reason: a skill that links to a file that the installer does not write is broken for each user, and `ShippedFiles.All` is the single list that the other parts read.
+Reason: a skill that links to a file that the installer does not write is broken for each user.
+Also, `ShippedFiles.All` is the single list that the other parts read.
 The missing-skill warning of the launcher covers each resource file too (D11).
 
 ### D10. Two skills repeat the backend read and the pane-list command on purpose
@@ -149,10 +150,32 @@ Alternative that the operator did not choose: one home for each command, with a 
 
 `TeamSkills.MissingWarning` names a skill when its `SKILL.md` or one of its resource files is in neither location.
 Each file counts as present when it is in the repository or in the user profile. A skill whose files are split between the two locations gets no warning.
-The warning text and the call in `LaunchOutput.Preflight` stay the same. One warning names each affected skill once.
-Reason: a `SKILL.md` that links to a missing resource file is broken, for example after a copy of only the `SKILL.md` or an install by an older version of the tool. The operator chose that the launch warns about this.
-The advice in the warning, `claude-team --install-leader-agent <repo|global|both>`, adds each missing file and keeps each existing file unless the operator adds `--force`. So the advice repairs a missing resource file without a change to an edited file.
-Alternative that the operator did not choose: no change to the warning, with `--update` as the only repair.
+The call in `LaunchOutput.Preflight` stays the same. One warning names each affected skill once.
+Reason: a `SKILL.md` that links to a missing resource file is broken.
+Examples of the cause are a copy of only the `SKILL.md`, and an update of `claude-team`. The operator chose that the launch warns about this.
+The operator did not choose a warning that ignores the resource files, with `--update` as the only repair.
+
+The operator decided that the one warning names two commands. The text is the same in each case, and the code gets no new condition.
+The warning is one line with this text:
+
+```text
+Warning: the team skills <names> are not in .claude/skills/ or ~/.claude/skills/. Install them with: claude-team --install-leader-agent <repo|global|both>. After an update of claude-team, run: claude-team --update <repo|global|both>
+```
+
+`<names>` is the list of the affected skills, separated by `, `. The tool prints `<repo|global|both>` as it is written.
+
+Reason for the two commands:
+
+- `--install-leader-agent` adds each missing file and keeps each existing file unless the user adds `--force`. So it repairs a missing file and keeps each edited file.
+- After an upgrade from an earlier version, that command adds the resource files but keeps the old `SKILL.md`.
+  The warning then stops, but the old `start-teammate` still requires a pane. So the leader reports a correct in-process start as failed.
+  To re-derive the pane requirement, run `git show de43336:src/ClaudeTeam/skills/start-teammate/SKILL.md`.
+- `--update` replaces the old `SKILL.md` too. An update overwrites the edits of the user in the shipped files, and `README.md` says this.
+
+Alternatives that the operator did not choose:
+
+- The tool selects the command by the state of the files. This needs more code, and the text needs two parts for mixed states.
+- The warning stays as it is, and names only `--install-leader-agent`.
 
 ## Windows and non-Windows paths
 
@@ -175,4 +198,6 @@ Alternative that the operator did not choose: no change to the warning, with `--
 - A pane start with a wrong `backendType` read fails the check and stops the start. This is the safe direction.
 - A leader without `-ip` can get an in-process teammate, as "Context" records for one psmux build.
   The skills then select the in-process steps from `backendType`, so the start passes and the skills do not report the difference (D6).
+- `--update repo` does not replace an old skill in the user profile. For a name in both places, Claude Code uses the skill in the user profile.
+  The warning then stops, but the leader keeps the old steps. `--update global` or `--update both` replaces the old skill.
 - The `shutdown_approved` answer of an in-process teammate differs from the string `shutdown_response` of a pane teammate. The wait step is the same in both modes, so the verdict does not depend on the answer.

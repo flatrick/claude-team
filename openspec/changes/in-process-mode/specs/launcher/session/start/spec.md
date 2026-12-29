@@ -32,18 +32,19 @@ Source: `src/ClaudeTeam/LaunchPlan.cs` (`Build`), `src/ClaudeTeam/PeerRule.cs` (
 
 If a team skill file is in neither `.claude/skills/<skill name>/` under the project root nor `~/.claude/skills/<skill name>/`, the tool SHALL write one warning to standard error.
 The team skills are `team-protocol`, `start-teammate`, and `end-teammate`. Each has a `SKILL.md`. `start-teammate` and `end-teammate` also have `_resources/` files.
-The warning SHALL name each such skill once and `claude-team --install-leader-agent <repo|global|both>`. The launch SHALL then continue.
+The warning SHALL name each such skill once, and the commands of the requirement "Advice in the missing-skill warning".
+The launch SHALL then continue.
 
 #### Scenario: One skill missing
 
 - **WHEN** `end-teammate` is in neither location and the other team skills are installed
-- **THEN** standard error shows one warning that names `end-teammate` and `--install-leader-agent`
+- **THEN** standard error shows one warning that names `end-teammate`, `--install-leader-agent`, and `--update`
 - **AND** the launch continues
 
 #### Scenario: Resource file missing
 
 - **WHEN** `start-teammate/SKILL.md` is installed, `start-teammate/_resources/pane.md` is in neither location, and the other files are installed
-- **THEN** standard error shows one warning that names `start-teammate` and `--install-leader-agent`
+- **THEN** standard error shows one warning that names `start-teammate`, `--install-leader-agent`, and `--update`
 - **AND** the warning names no other skill
 - **AND** the launch continues
 
@@ -60,6 +61,24 @@ The warning SHALL name each such skill once and `claude-team --install-leader-ag
 Source: `src/ClaudeTeam/TeamSkills.cs` (`MissingWarning`), `src/ClaudeTeam/LaunchOutput.cs` (`Preflight`), `tests/ClaudeTeam.Tests/TeamSkillsTests.cs` (`Warns_once_and_names_every_missing_skill_in_install_order`, `Names_only_the_missing_skill`, `Warns_and_names_the_skill_when_only_a_resource_file_is_missing`, `No_warning_when_a_resource_file_is_in_the_other_location_than_its_skill_file`, `No_warning_when_each_skill_is_in_at_least_one_location`, `No_warning_when_two_copies_differ`).
 
 ## ADDED Requirements
+
+### Requirement: Advice in the missing-skill warning
+
+The missing-skill warning SHALL name `claude-team --install-leader-agent <repo|global|both>`.
+It SHALL also name `claude-team --update <repo|global|both>` for use after an update of `claude-team`.
+The warning text SHALL be the same in each case, except for the names of the skills.
+
+#### Scenario: Both commands
+
+- **WHEN** a team skill file is in neither location
+- **THEN** the warning names `--install-leader-agent` and `--update`
+
+#### Scenario: Same advice in each case
+
+- **WHEN** only a resource file of a skill is missing, or each file of the skill is missing
+- **THEN** the tool writes the same warning text in both cases
+
+Source: not yet implemented. The planned place is `MissingWarning` in `src/ClaudeTeam/TeamSkills.cs`. The planned tests are in `tests/ClaudeTeam.Tests/TeamSkillsTests.cs`.
 
 ### Requirement: In-process mode keeps the multiplexer session
 
