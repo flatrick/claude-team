@@ -56,8 +56,8 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 
 ## 8. Windows label of the confirmed forms
 
-- [ ] 8.1 Red tests in `tests/ClaudeTeam.Tests/ShippedContentTests.cs` for the requirements "psmux and PowerShell forms" and "Shutdown check reads member names only". Assert each confirmed form, and assert that the two skills and their pane files do not contain `not tested on Windows`. Change each assertion that requires these words. Run the tests and confirm that they fail because the words are present.
-- [ ] 8.2 In `src/ClaudeTeam/skills/`, remove each `(not tested on Windows)` text from the `SKILL.md` and `_resources/pane.md` of `start-teammate` and `end-teammate`. Change no command.
-- [ ] 8.3 Add the hash of each changed file to `src/ClaudeTeam/shipped-hashes.txt`. Keep the earlier lines, so that `--update` recognizes an earlier shipped text.
-- [ ] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
+- [x] 8.1 Red tests in `tests/ClaudeTeam.Tests/ShippedContentTests.cs` for the requirements "psmux and PowerShell forms" and "Shutdown check reads member names only". Assert each confirmed form, and assert that the two skills and their pane files do not contain `not tested on Windows`. Change each assertion that requires these words. Run the tests and confirm that they fail because the words are present.
+- [x] 8.2 In `src/ClaudeTeam/skills/`, remove each `(not tested on Windows)` text from the `SKILL.md` and `_resources/pane.md` of `start-teammate` and `end-teammate`. Change no command.
+- [x] 8.3 Add the hash of each changed file to `src/ClaudeTeam/shipped-hashes.txt`. Keep the earlier lines, so that `--update` recognizes an earlier shipped text.
+- [x] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
 - [ ] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
