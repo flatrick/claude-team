@@ -43,9 +43,13 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 
 - [x] 6.1 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`. Confirm that each passes with no warnings.
 - [x] 6.2 Run the gate of the `dotnet-workflow` skill: a clean build, then the full test run of `ClaudeTeam.slnx`. Read both logs.
-- [ ] 6.3 Run the `openspec-verify-change` skill and write its findings to the ledger.
+- [x] 6.3 Run the `openspec-verify-change` skill and write its findings to the ledger.
+  Section 9 holds the test gaps from this verification.
 - [x] 6.4 In the report, say that tasks 5.1 to 5.3 are done or open.
 - [ ] 6.5 At archive time, find each source line in the synced specs that says "not yet implemented" or "no code yet". Replace each such statement with the source file and the test names.
+  Also update the Purpose of two main specs, because a delta spec does not change a Purpose.
+  The Purpose of `launcher/starter-files/content` must name the resource files of the team skills.
+  The Purpose of `launcher/starter-files/install` must not say "two starter files".
 
 ## 7. Warning for resource files
 
@@ -61,3 +65,16 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 8.3 Add the hash of each changed file to `src/ClaudeTeam/shipped-hashes.txt`. Keep the earlier lines, so that `--update` recognizes an earlier shipped text.
 - [x] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
 - [x] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
+
+## 9. Test gaps from the verification
+
+The behavior exists, so each new test passes on its first run. Task 9.4 shows that each test guards its place.
+
+- [ ] 9.1 In `tests/ClaudeTeam.Tests/ProgramProcessTests.cs`, add a process test that runs `--in-process --dry-run --session demo`. Assert `--teammate-mode in-process`. Run the same command without `--in-process`, and assert `--teammate-mode tmux`.
+- [ ] 9.2 In `tests/ClaudeTeam.Tests/OptionsTests.cs`, extend `In_process_with_help_or_version_parses`. Add `--in-process --help --install-leader-agent repo` and `--in-process --version --update repo`.
+- [ ] 9.3 In `tests/ClaudeTeam.Tests/ShippedContentTests.cs`, assert these texts of the two skills:
+  - the full mode mapping: steps 4 and 5 of `start-teammate`, and the mapping sentence in step 2 of `end-teammate`
+  - the handling of an unknown value: step 6 of `start-teammate`, and the last sentence of step 2 of `end-teammate`
+  - each reference to a step number in `end-teammate`
+- [ ] 9.4 For each new test, break the place that it guards, and confirm that the test fails. Restore the place. Record both results in the report.
+- [ ] 9.5 Run the gate of the `dotnet-workflow` skill, `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`.

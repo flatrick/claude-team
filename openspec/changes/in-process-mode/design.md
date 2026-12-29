@@ -57,7 +57,8 @@ The option takes no value. `Options.Parse` sets one flag for both spellings. `La
 Reason: when pane teammates break, the operator relaunches with one flag. The mode is explicit, so the skills can rely on it.
 The mode `auto` does not help, because inside tmux it selects panes.
 The name matches the long-option style of `src/ClaudeTeam/Options.cs`. `-ip` is the short form that the operator asked for.
-`rg -n '"-ip"|in-process' src/ClaudeTeam/Options.cs` finds no existing use of either name.
+At the base commit of this change, `src/ClaudeTeam/Options.cs` used neither name.
+To re-derive, run `git show de43336:src/ClaudeTeam/Options.cs | rg -n '"-ip"|in-process'`. It finds nothing.
 
 ### D3. What in-process mode must keep
 
@@ -97,7 +98,9 @@ The operator did not choose options A and C. They would add a mode word to the m
 
 The operator chose option A: `--update` writes only shipped files and prints nothing for a file that a later version removes or renames.
 Reason: the new `SKILL.md` no longer links an old file, so the file is not used. A delete can remove a user edit, and a delete is hard to undo. The existing updater never deletes.
-The operator did not choose option B, where the updater prints an orphan line for a file whose path and hash are in `shipped-hashes.txt` but not in the current shipped list. The operator did not choose option C, where the updater deletes an unedited orphan.
+The operator did not choose option B. In option B, the updater prints a line for each orphan file.
+An orphan file has its path and hash in `shipped-hashes.txt`, but it is not in the current shipped list.
+The operator did not choose option C, where the updater deletes an unedited orphan file.
 
 ### D8. Combinations of `--in-process`
 
@@ -130,7 +133,13 @@ The missing-skill warning of the launcher covers each resource file too (D11).
 
 ### D10. Two skills repeat the backend read and the pane-list command on purpose
 
-The `backendType` read command (bash and PowerShell), the note about the entry of the leader (both sentences), and the pane-list command (tmux and psmux) are written in both `start-teammate` and `end-teammate`. The pane-list command is in both `pane.md` files.
+Both `start-teammate` and `end-teammate` contain these items:
+
+- the `backendType` read command (bash and PowerShell)
+- the note about the entry of the leader (both sentences)
+- the pane-list command (tmux and psmux)
+
+The pane-list command is in both `pane.md` files.
 The operator chose to keep both copies.
 Reason: `AGENTS.md` ("Where instructions live") ranks reliable delivery (rule 1) above one home (rule 2). Each skill must work when it is the only one loaded. For example, the leader can load only `end-teammate` after a context clear.
 Mitigation: tests in `tests/ClaudeTeam.Tests/ShippedContentTests.cs` (`The_backend_type_read_is_identical_in_both_skills`, `The_leader_entry_sentence_is_identical_in_both_skills`, `The_pane_list_command_is_identical_in_both_pane_files`) fail when the copies differ.
@@ -150,7 +159,8 @@ Alternative that the operator did not choose: no change to the warning, with `--
 - Launch: the option changes one argument on every platform. The Windows rules for `psmux` (no `-c`, whitespace check for forwarded arguments) apply in both modes.
 - Skills: each command has a bash form and a PowerShell form, and each `tmux` command has a psmux form.
   The runs in "Context" confirmed each PowerShell form and each psmux form in the two skills, so these forms carry no `not tested on Windows` label.
-  No run saw the PowerShell wait step return `False`.
+  The PowerShell wait step returned `False` after 40 seconds for a member that exists.
+  To re-derive, run the wait step of `end-teammate` with the name of a member that exists.
 - In-process mode on Windows: the run with `-ip` in "Context" gave the same `backendType` and inbox behavior as the Linux probe.
 
 ## Writes outside the repository
