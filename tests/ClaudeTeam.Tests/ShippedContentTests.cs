@@ -133,8 +133,9 @@ public sealed class ShippedContentTests
         Assert.Contains("tmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
         Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
         Assert.Contains("psmux capture-pane -p -t <pane id>", pane);
-        Assert.Contains("not tested on Windows", pane);
         Assert.Contains("$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS", text);
+        Assert.DoesNotContain("not tested on Windows", pane);
+        Assert.DoesNotContain("not tested on Windows", text);
         AssertChecksDecide(text);
     }
 
@@ -144,10 +145,10 @@ public sealed class ShippedContentTests
         var text = TeamSkills.Text("end-teammate");
         var pane = Resource("end-teammate", "pane.md");
         Assert.Contains("psmux list-panes -a -F '#{pane_id} #{pane_title}'", pane);
-        Assert.Contains("not tested on Windows", pane);
-        Assert.Contains("not tested on Windows", text);
         Assert.Contains("Get-Date", text);
         Assert.Contains("Start-Sleep", text);
+        Assert.DoesNotContain("not tested on Windows", pane);
+        Assert.DoesNotContain("not tested on Windows", text);
         AssertChecksDecide(text);
     }
 
@@ -202,7 +203,7 @@ public sealed class ShippedContentTests
         var powerShell = PowerShellWaitStep();
         Assert.Contains("ConvertFrom-Json", powerShell);
         Assert.Contains(".members.name", powerShell);
-        Assert.Contains("not tested on Windows", powerShell);
+        Assert.DoesNotContain("not tested on Windows", powerShell);
         Assert.DoesNotContain("grep", text);
         Assert.DoesNotContain("jq", text);
         Assert.DoesNotContain("-match '<name>'", text);
@@ -294,7 +295,7 @@ public sealed class ShippedContentTests
         var powerShell = Assert.Single(lines, line => line.TrimStart().StartsWith("- PowerShell", StringComparison.Ordinal)
             && line.Contains("backendType"));
         Assert.Contains("ConvertFrom-Json", powerShell);
-        Assert.Contains("not tested on Windows", powerShell);
+        Assert.DoesNotContain("not tested on Windows", powerShell);
     }
 
     private static string[] CommandLines(string text, string startsWith, string contains)

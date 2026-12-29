@@ -17,7 +17,7 @@ The launcher starts only the leader. Do not use the launcher or shell commands t
 
 1. Check that `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` is `1` in your environment.
    - On Linux and macOS, run `printenv CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`.
-   - In PowerShell on Windows, read `$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (not tested on Windows).
+   - In PowerShell on Windows, read `$env:CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS`.
 2. If the variable is not `1`, STOP and tell the operator. Do not start a subagent instead.
 3. Do not create a team. The team exists when the session starts.
 4. Call the built-in Agent tool with `name` and `subagent_type`. Pass no `isolation`. Do not pass `subagent_type: "fork"`.
@@ -64,7 +64,7 @@ After the Agent call returns, verify the agent in these steps:
 
 1. Read the `backendType` of the member entry of the agent in `~/.claude/teams/<team>/config.json`. To read it, find the member entry by its `name` field in the `members` list.
    - bash: `python3 -I -c 'import json,sys; [print(m.get("backendType")) for m in json.load(open(sys.argv[1]))["members"] if m.get("name")==sys.argv[2]]' ~/.claude/teams/<team>/config.json <name>`
-   - PowerShell (not tested on Windows): `((Get-Content "$HOME/.claude/teams/<team>/config.json" -Raw | ConvertFrom-Json).members | Where-Object name -eq '<name>').backendType`
+   - PowerShell: `((Get-Content "$HOME/.claude/teams/<team>/config.json" -Raw | ConvertFrom-Json).members | Where-Object name -eq '<name>').backendType`
 2. The entry of the leader does not show the mode of a teammate. It has `backendType: "in-process"` and `tmuxPaneId: "leader"` in both modes.
 3. If no member entry has the name of the new teammate, the launch FAILED. Tell the operator.
 4. If `backendType` is `tmux`, read [`_resources/pane.md`](_resources/pane.md) and run its checks.
