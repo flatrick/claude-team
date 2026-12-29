@@ -66,9 +66,11 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
 - [x] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
 
-## 9. Test gaps from the verification
+## 9. Findings of the verification
 
-The behavior exists, so each new test passes on its first run. Task 9.4 shows that each test guards its place.
+The behavior for 9.1 to 9.3 exists, so each of these tests passes on its first run. Task 9.4 shows that each test guards its place.
+Tasks 9.5 and 9.6 change the text of the missing-skill warning.
+`README.md` needs no change for this text: it does not quote the warning, and it says that an update overwrites edits.
 
 - [ ] 9.1 In `tests/ClaudeTeam.Tests/ProgramProcessTests.cs`, add a process test that runs `--in-process --dry-run --session demo`. Assert `--teammate-mode in-process`. Run the same command without `--in-process`, and assert `--teammate-mode tmux`.
 - [ ] 9.2 In `tests/ClaudeTeam.Tests/OptionsTests.cs`, extend `In_process_with_help_or_version_parses`. Add `--in-process --help --install-leader-agent repo` and `--in-process --version --update repo`.
@@ -76,5 +78,7 @@ The behavior exists, so each new test passes on its first run. Task 9.4 shows th
   - the full mode mapping: steps 4 and 5 of `start-teammate`, and the mapping sentence in step 2 of `end-teammate`
   - the handling of an unknown value: step 6 of `start-teammate`, and the last sentence of step 2 of `end-teammate`
   - each reference to a step number in `end-teammate`
-- [ ] 9.4 For each new test, break the place that it guards, and confirm that the test fails. Restore the place. Record both results in the report.
-- [ ] 9.5 Run the gate of the `dotnet-workflow` skill, `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`.
+- [ ] 9.4 For each new test of 9.1 to 9.3, break the place that it guards, and confirm that the test fails. Restore the place. Record both results in the report.
+- [ ] 9.5 Red test in `tests/ClaudeTeam.Tests/TeamSkillsTests.cs` for the requirement "Advice in the missing-skill warning". Assert the exact text of design D11 in `Warns_once_and_names_every_missing_skill_in_install_order`. Assert `--update` in `Warns_and_names_the_skill_when_only_a_resource_file_is_missing`. Confirm that the tests fail because the text does not name `--update`.
+- [ ] 9.6 In `src/ClaudeTeam/TeamSkills.cs`, change the text that `MissingWarning` returns to the text of design D11. Add no condition.
+- [ ] 9.7 Run the gate of the `dotnet-workflow` skill, `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`.

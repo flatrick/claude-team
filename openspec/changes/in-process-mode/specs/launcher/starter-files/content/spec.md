@@ -41,7 +41,8 @@ Source: `src/ClaudeTeam/skills/start-teammate/SKILL.md`, `src/ClaudeTeam/skills/
 
 ### Requirement: No repository conventions in shipped text
 
-The shipped team files, the resource files of the team skills included, SHALL NOT contain `session-coordination`, `.scratch`, `.worktrees`, `dotnet`, `decisions.md`, `NOT RE-DERIVED`, `friction-scribe`, `preset`, `test-runner`, `implementer-`, `requirements-`, or `troubleshooter-`.
+The shipped team files SHALL NOT contain `session-coordination`, `.scratch`, `.worktrees`, `dotnet`, `decisions.md`, `NOT RE-DERIVED`, `friction-scribe`, `preset`, `test-runner`, `implementer-`, `requirements-`, or `troubleshooter-`.
+This rule also applies to the resource files of the team skills.
 
 #### Scenario: Shipped skill text
 
@@ -155,7 +156,8 @@ Source: not yet implemented. The planned places are `src/ClaudeTeam/skills/start
 
 ### Requirement: Pane steps in resource files
 
-The pane resource file of `start-teammate` SHALL hold the checks of a pane teammate: the pane list, the `tmuxPaneId` of the member entry, and the active check with an empty inbox file.
+The pane resource file of `start-teammate` SHALL hold the checks of a pane teammate.
+These checks are the pane list, the `tmuxPaneId` of the member entry, and the active check with an empty inbox file.
 It SHALL also hold the pane capture as evidence and the rules for `TaskStop`.
 The pane resource file of `end-teammate` SHALL hold the check that the pane is absent from the pane list.
 The pane steps SHALL NOT depend on the in-process steps.
