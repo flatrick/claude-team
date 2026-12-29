@@ -27,12 +27,14 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 
 ## 4. Install
 
-- [ ] 4.1 **Skipped by the operator; moves to the Windows step 5.1.** **Approval.** Run `dotnet run --file scripts/install-tool.cs -- install` from the worktree. Ask the other leaders first, as `.claude/rules/claude-team-peer-leaders.md` says.
+- [x] 4.1 **Approval.** Run `dotnet run --file scripts/install-tool.cs -- install` from the worktree. Ask the other leaders first, as `.claude/rules/claude-team-peer-leaders.md` says.
+  The operator approved and ran the install of version 0.2.1-alpha.0.96+378d794. Then `claude-team --update global` ran.
 - [x] 4.2 Run `claude-team --install-leader-agent repo --dry-run` in a scratch repository. Confirm that the output lists the four resource files. Record the output.
 
 ## 5. Checks that need a person or a real run
 
-- [ ] 5.1 **Operator step, Windows.** On a Windows host with psmux, run `claude-team -ip`, start one teammate, and run the in-process steps of `start-teammate` and `end-teammate`. Record `backendType`, the `ListAgents` output, the inbox state, and the PowerShell forms that you used. Until this is done, the Windows behavior of in-process mode is unverified.
+- [x] 5.1 **Operator step, Windows.** On a Windows host with psmux, run `claude-team -ip`, start one teammate, and run the in-process steps of `start-teammate` and `end-teammate`. Record `backendType`, the `ListAgents` output, the inbox state, and the PowerShell forms that you used.
+  Done on Windows. `design.md`, "Context" and "Windows and non-Windows paths", records the results and the steps to re-derive them.
 - [x] 5.2 Control run on Linux: start `claude-team` in a repository whose `.claude/settings.json` has `"teammateMode": "tmux"`, once with `-ip` and once without. Start one teammate in each. Record `backendType` for both runs. This confirms that the flag overrides the setting.
 - [x] 5.3 On Linux, start a real session with `-- --teammate-mode tmux` after `-ip`, start one teammate, and record `backendType`. This shows which of the two values Claude Code uses.
 - [x] 5.4 If the operator answered design D6, D7, or D8 with another option than the one in the artifacts, report this to the team lead. The requirements writer then changes the artifacts before task 2 starts.
@@ -43,7 +45,7 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 6.2 Run the gate of the `dotnet-workflow` skill: a clean build, then the full test run of `ClaudeTeam.slnx`. Read both logs.
 - [ ] 6.3 Run the `openspec-verify-change` skill and write its findings to the ledger.
 - [x] 6.4 In the report, say that tasks 5.1 to 5.3 are done or open.
-- [ ] 6.5 At archive time, replace each "not yet implemented" source line that this change adds in the synced specs with the source file and the test names.
+- [ ] 6.5 At archive time, find each source line in the synced specs that says "not yet implemented" or "no code yet". Replace each such statement with the source file and the test names.
 
 ## 7. Warning for resource files
 
@@ -51,3 +53,11 @@ Order: tests before behavior (`.claude/rules/development.md`). A task marked **a
 - [x] 7.2 In `src/ClaudeTeam/TeamSkills.cs`, make `MissingWarning` check each resource file in both locations (design D11).
 - [x] 7.3 Update the sentence about the launch warning in `README.md`.
 - [x] 7.4 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
+
+## 8. Windows label of the confirmed forms
+
+- [ ] 8.1 Red tests in `tests/ClaudeTeam.Tests/ShippedContentTests.cs` for the requirements "psmux and PowerShell forms" and "Shutdown check reads member names only". Assert each confirmed form, and assert that the two skills and their pane files do not contain `not tested on Windows`. Change each assertion that requires these words. Run the tests and confirm that they fail because the words are present.
+- [ ] 8.2 In `src/ClaudeTeam/skills/`, remove each `(not tested on Windows)` text from the `SKILL.md` and `_resources/pane.md` of `start-teammate` and `end-teammate`. Change no command.
+- [ ] 8.3 Add the hash of each changed file to `src/ClaudeTeam/shipped-hashes.txt`. Keep the earlier lines, so that `--update` recognizes an earlier shipped text.
+- [ ] 8.4 Copy the changed files to `.claude/skills/<skill name>/` and `_resources/` in the repository. Confirm that the copy test passes.
+- [ ] 8.5 Run `openspec validate in-process-mode --strict`, `openspec validate --all --strict`, and `openspec validate --archived`, and the gate of the `dotnet-workflow` skill.
