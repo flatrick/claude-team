@@ -111,6 +111,10 @@ public sealed class ProgramProcessTests : IDisposable
         var installed = RunInFolder(sub, "--dry-run");
         Assert.DoesNotContain("the team skills", installed);
 
+        // On Windows the tool reads the real user profile, so an installed global copy can hide the missing file.
+        if (OperatingSystem.IsWindows())
+            return;
+
         File.Delete(Path.Combine(work, ".claude", "skills", "end-teammate", "_resources", "pane.md"));
         var pane = Path.Combine(".claude", "skills", "end-teammate", "_resources", "pane.md");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(sub, pane))!);
