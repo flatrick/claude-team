@@ -81,6 +81,18 @@ public sealed class ProgramProcessTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(_root.FullName, "home")));
     }
 
+    [Fact]
+    public void Dry_run_passes_the_teammate_mode_of_the_option()
+    {
+        var (inProcessExitCode, inProcess) = Run("--in-process", "--dry-run", "--session", "demo");
+        var (paneExitCode, pane) = Run("--dry-run", "--session", "demo");
+
+        Assert.Equal(0, inProcessExitCode);
+        Assert.Contains("--teammate-mode in-process", inProcess);
+        Assert.Equal(0, paneExitCode);
+        Assert.Contains("--teammate-mode tmux", pane);
+    }
+
     private string RunInFolder(string folder, params string[] args)
     {
         var home = Directory.CreateDirectory(Path.Combine(_root.FullName, "home")).FullName;
