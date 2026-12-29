@@ -83,7 +83,8 @@ Source: `src/ClaudeTeam/skills/end-teammate/SKILL.md`, `tests/ClaudeTeam.Tests/S
 
 ### Requirement: Skills select steps by backend type
 
-The shipped `start-teammate` and `end-teammate` skills SHALL tell the leader to select the mode-specific steps by the `backendType` of the member entry of the teammate in `~/.claude/teams/<team>/config.json`.
+The shipped `start-teammate` and `end-teammate` skills SHALL tell the leader to select the mode-specific steps by `backendType`.
+This field is in the member entry of the teammate in `~/.claude/teams/<team>/config.json`.
 The value `tmux` selects the pane steps. The value `in-process` selects the in-process steps.
 The skills SHALL give a bash command and a PowerShell command that read this field.
 
@@ -112,7 +113,8 @@ The skills SHALL give a bash command and a PowerShell command that read this fie
 
 - **WHEN** the shipped skill tells the leader to read the entry
 - **THEN** it says to find the entry by its `name` field in the `members` list
-- **AND** it says that the entry of the leader does not show the mode of a teammate, because that entry has `backendType: "in-process"` and `tmuxPaneId: "leader"` in both modes
+- **AND** it says that the entry of the leader does not show the mode of a teammate
+- **AND** it says that the entry of the leader has `backendType: "in-process"` and `tmuxPaneId: "leader"` in both modes
 
 #### Scenario: Unknown value
 
