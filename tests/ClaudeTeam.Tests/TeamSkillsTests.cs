@@ -76,7 +76,8 @@ public sealed class TeamSkillsTests : IDisposable
         var warning = TeamSkills.MissingWarning(Repo, Home);
         Assert.Equal(
             "Warning: the team skills team-protocol, start-teammate, end-teammate are not in .claude/skills/ or ~/.claude/skills/. " +
-            "Install them with: claude-team --install-leader-agent <repo|global|both>",
+            "Install them with: claude-team --install-leader-agent <repo|global|both>. " +
+            "After an update of claude-team, run: claude-team --update <repo|global|both>",
             warning);
     }
 
@@ -135,6 +136,7 @@ public sealed class TeamSkillsTests : IDisposable
         Assert.NotNull(warning);
         Assert.Contains(skill, warning);
         Assert.Contains("--install-leader-agent", warning);
+        Assert.Contains("--update", warning);
         foreach (var other in TeamSkills.Names.Where(name => name != skill))
             Assert.DoesNotContain(other, warning);
     }
