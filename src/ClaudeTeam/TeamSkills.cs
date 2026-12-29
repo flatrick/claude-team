@@ -79,6 +79,7 @@ public static class TeamSkills
         return missing.Count == 0
             ? null
             : $"Warning: the team skills {string.Join(", ", missing)} are not in .claude/skills/ or ~/.claude/skills/. " +
-              "Install them with: claude-team --install-leader-agent <repo|global|both>";
+              "Install them with: claude-team --install-leader-agent <repo|global|both>. " +
+              "After an update of claude-team, run: claude-team --update <repo|global|both>";
     }
 }
