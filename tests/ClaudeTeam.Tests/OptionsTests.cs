@@ -244,9 +244,11 @@ public class OptionsTests
     [Theory]
     [InlineData("--help")]
     [InlineData("--version")]
-    public void In_process_with_help_or_version_parses(string other)
+    [InlineData("--help", "--install-leader-agent", "repo")]
+    [InlineData("--version", "--update", "repo")]
+    public void In_process_with_help_or_version_parses(params string[] others)
     {
-        var options = Options.Parse(["--in-process", other]).Options!;
+        var options = Options.Parse(["--in-process", .. others]).Options!;
         Assert.True(options.InProcess);
     }
 }

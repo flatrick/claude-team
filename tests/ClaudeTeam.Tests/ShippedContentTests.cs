@@ -440,6 +440,34 @@ public sealed class ShippedContentTests
         Assert.DoesNotContain("TaskStop", Resource("start-teammate", "in-process.md"));
     }
 
+    [Fact]
+    public void Start_skill_maps_each_backend_type_to_its_steps()
+        => Assert.Contains(
+            "\n4. If `backendType` is `tmux`, read [`_resources/pane.md`](_resources/pane.md) and run its checks."
+            + "\n5. If `backendType` is `in-process`, read [`_resources/in-process.md`](_resources/in-process.md) and run its checks."
+            + "\n6. If `backendType` has another value, the check failed. Stop and start no other agent. Copy the config entry, tell the operator, and wait for the decision of the operator.\n",
+            TeamSkills.Text("start-teammate"));
+
+    [Fact]
+    public void End_skill_maps_each_backend_type_to_its_steps()
+        => Assert.Contains(
+            "\n   - The value `tmux` selects [`_resources/pane.md`](_resources/pane.md). "
+            + "The value `in-process` selects [`_resources/in-process.md`](_resources/in-process.md). "
+            + "With another value, or with no entry, tell the operator and stop.\n",
+            TeamSkills.Text("end-teammate"));
+
+    [Fact]
+    public void End_skill_step_references_name_the_right_steps()
+    {
+        var text = TeamSkills.Text("end-teammate");
+        Assert.Contains("\n2. Read the `backendType`", text);
+        Assert.Contains("\n6. Read the file that step 2 selected, and run its checks.\n", text);
+        Assert.Contains("\n7. Wait for the shutdown to finish.", text);
+        Assert.Contains("Judge a shutdown by the checks in steps 6 and 7,", text);
+        Assert.Contains("Always run the checks in steps 6 and 7.", text);
+        Assert.Contains("The leader runs the checks in steps 6 and 7, and judges the shutdown only by those checks.", text);
+    }
+
     private static void AssertChecksDecide(string text)
     {
         Assert.Contains("psmux can behave differently from tmux and give no error", text);
